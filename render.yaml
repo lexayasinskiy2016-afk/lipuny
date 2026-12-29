@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: lipuny-cis
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: REGION
+        value: cis
+  - type: web
+    name: lipuny-us
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: REGION
+        value: us

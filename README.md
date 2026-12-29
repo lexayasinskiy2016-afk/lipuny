@@ -8,3 +8,9 @@ VR-догонялки в браузере Quest: ходишь на руках, �
 - Сборка: `npm install`, затем `npm run build`.
 
 Используется [three.js](https://threejs.org), лицензия в `LICENSE-three.txt`.
+
+## Серверы СНГ и США
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/lexayasinskiy2016-afk/lipuny)
+
+Кнопка создаёт по `render.yaml` два бесплатных сервера: `lipuny-cis` (Франкфурт) и `lipuny-us` (Вирджиния). Если Render даст им другие адреса, их нужно вписать в `web/js/relay.js` и пересобрать игру. Жалобы на игроков видны в журнале сервера (Logs), записи начинаются с `{"report"`.
