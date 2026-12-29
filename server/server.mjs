@@ -43,7 +43,7 @@ wss.on('connection', (ws, q) => {
   ws.on('error', () => { }); ws.on('pong', () => c.alive = true); ws.on('close', () => { clearTimeout(late); leave(c); const n = perIp.get(tag) - 1; n > 0 ? perIp.set(tag, n) : perIp.delete(tag); c.gone = true; }); c.ping = () => { if (!c.alive) return ws.terminate(); c.alive = false; ws.ping(); }; all.add(c);
   ws.on('message', (b, bin) => {
     const now = Date.now(); c.bucket = Math.min(120, c.bucket + (now - c.at) * .07); c.at = now; if (--c.bucket < 0) return c.bucket < -400 && ws.terminate();
-    if (bin) { if (!c.lobby || b.length < 2 || b.length > 1200) return; if (b[0] === 1 && b.length === 60) c.pose = b.subarray(1); else if (b[0] === 2 && c.voice.length < 10) c.voice.push(b.subarray(1)); return; }
+    if (bin) { if (!c.lobby || b.length < 2 || b.length > 1200) return; if (b[0] === 1 && (b.length === 62 || b.length === 60)) c.pose = b.subarray(1); else if (b[0] === 2 && c.voice.length < 10) c.voice.push(b.subarray(1)); return; }
     let o; try { o = JSON.parse(b); } catch { return; } if (!o || typeof o !== 'object') return; const l = c.lobby;
     if (o.t === 'join' && !l) return join(c, o); if (!l) return; const x = l.who.get(o.to);
     if (o.t === 'e' && o.d && typeof o.d === 'object') { if (o.d.e === 'me') c.name = o.d.name = l.open ? clean(o.d.name) : LAT(o.d.name) || 'LIPUN'; const m = { t: 'e', f: c.id, d: o.d }; if (o.to) x && say(x, m); else for (const y of others(c)) say(y, m); }

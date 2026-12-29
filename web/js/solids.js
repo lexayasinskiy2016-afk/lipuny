@@ -40,7 +40,7 @@ export function builder() {
   }
   const rb = new Map();
   function rounded(w, h, d, r) { const key = [w, h, d, r].map(x => x.toFixed(3)).join(); if (rb.has(key)) return rb.get(key); const g = new T.BoxGeometry(w, h, d, 3, 3, 3), P = g.attributes.position, N = g.attributes.normal, H = [w / 2 - r, h / 2 - r, d / 2 - r], S = [w, h, d]; for (let i = 0; i < P.count; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)], e = p.map((x, k) => { const f = Math.round((x / S[k] + .5) * 3); return [-S[k] / 2, -H[k], H[k], S[k] / 2][f]; }), q = e.map((x, k) => Math.max(-H[k], Math.min(H[k], x))), dl = e.map((x, k) => x - q[k]), l = Math.hypot(...dl) || 1; P.setXYZ(i, q[0] + dl[0] / l * r, q[1] + dl[1] / l * r, q[2] + dl[2] / l * r); N.setXYZ(i, dl[0] / l, dl[1] / l, dl[2] / l); } rb.set(key, g); return g; }
-  const cylC = new Map(), U = [[8, 5], [12, 8], [18, 12]].map(([a, b]) => new T.SphereGeometry(1, a, b)), unit = r => U[r < .2 ? 0 : r < 2.3 ? 1 : 2];
+  const cylC = new Map(), U = [[8, 5], [12, 8], [18, 12], [6, 4]].map(([a, b]) => new T.SphereGeometry(1, a, b)), unit = r => U[r < .075 ? 3 : r < .2 ? 0 : r < 2.3 ? 1 : 2];
   const api = {
     geo, rounded, B,
     box(m, c, s, o = {}) { const rot = o.rot || (o.ry ? new T.Quaternion().setFromAxisAngle(V(0, 1, 0), o.ry) : new T.Quaternion()); geo(m, o.r === 0 ? new T.BoxGeometry(s.x, s.y, s.z) : rounded(s.x, s.y, s.z, Math.min(o.r || .05, s.x / 2.1, s.y / 2.1, s.z / 2.1)), M.compose(c, rot, one), o.color || '#fff', o.tile, o.shade); return o.ghost ? null : solid.box(c, s.clone().multiplyScalar(.5), rot, o.e); },
