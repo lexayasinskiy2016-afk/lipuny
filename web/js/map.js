@@ -99,7 +99,7 @@ export function buildMap(scene, renderer, fast) {
   moon.castShadow = true; moon.shadow.mapSize.set(fast ? 1024 : 2048, fast ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 5, far: 190 }); moon.shadow.bias = -.001; moon.shadow.normalBias = .08; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const lamp = new T.PointLight('#ffb871', 46, 17, 1.55); lamp.position.set(0, 4.9, 3.2); const lamp2 = new T.PointLight('#ffd9b0', 16, 9, 1.6); lamp2.position.set(R - 1.6, 2.6, 0); scene.add(lamp, lamp2);
   const sg = (t, b, f, p, ry, w) => { const m = new T.Mesh(new T.PlaneGeometry(w, w * .215), sign(t, b, f)); m.position.copy(p); m.rotation.y = ry; base.add(m); return m; };
-  sg('НА ОХОТУ', '#15100d', '#cfc2a4', V(0, 3.5, -R + .1), 0, 2.6); sg('ОПАСНАЯ ЗОНА', '#1a0808', '#c4302b', V(0, 3.05, GATE + .28), 0, 3.4); sg('ЛОББИ', '#15100d', '#d8b25a', V(0, 3.05, GATE - .28), PI, 2.4);
+  sg('ОПАСНАЯ ЗОНА', '#1a0808', '#c4302b', V(0, 3.05, GATE + .28), 0, 3.4); sg('ЛОББИ', '#15100d', '#d8b25a', V(0, 3.05, GATE - .28), PI, 2.4);
   const ff = new T.InstancedMesh(new T.IcosahedronGeometry(.13, 1), new T.MeshBasicMaterial({ color: '#ffe45c', toneMapped: false }), 12), halo = new T.InstancedMesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: glowT, color: '#ffc933', transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false }), 12); ff.frustumCulled = halo.frustumCulled = false; scene.add(ff, halo);
   return { tris, lights, ff, halo, glowT, spots, by, plate, base, mats, hemi, moon, bg: scene.background };
 }
