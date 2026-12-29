@@ -14,3 +14,7 @@ VR-догонялки в браузере Quest: ходишь на руках, �
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/lexayasinskiy2016-afk/lipuny)
 
 Кнопка создаёт по `render.yaml` два бесплатных сервера: `lipuny-cis` (Франкфурт) и `lipuny-us` (Вирджиния). Если Render даст им другие адреса, их нужно вписать в `web/js/relay.js` и пересобрать игру. Жалобы на игроков видны в журнале сервера (Logs), записи начинаются с `{"report"`.
+
+## Вещи, костюмы, задания
+
+Всё в `web/js/items.js`: предметы (`ITEMS`), облики оружия и цены (`SKINS`), задания (`TASKS`). Костюмы и цены одежды лежат в `web/js/creature.js` (`COSTUMES`, `priceOf`). Пуговицы — игровая валюта, за настоящие деньги они не продаются и хранятся только в браузере игрока. Имена игроков — только латиница, цифры, `_` и `-`; это проверяют и игра, и сервер.

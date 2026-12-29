@@ -8,6 +8,7 @@ export class Gore {
     this.scene = scene; this.mat = new T.MeshStandardMaterial({ roughness: 1, color: FLUFF }); this.flat = new T.MeshLambertMaterial({ color: '#e9dfca', transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }); this.im = new T.InstancedMesh(tuft, this.mat, ND); this.st = new T.InstancedMesh(new T.CircleGeometry(1, 14), this.flat, NS); for (const x of [this.im, this.st]) { x.frustumCulled = false; scene.add(x); } this.d = []; this.s = []; this.g = []; this.cap = tuft; this.draw();
   }
   burst(p, k, dir = V(0, 1, 0), sp = 1.8) { for (let i = 0; i < k * 1.7; i++) { if (this.d.length >= ND) this.d.shift(); this.d.push({ p: p.clone(), v: V(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(sp * 1.3).addScaledVector(dir, sp * Math.random()), r: .016 + Math.random() * .026, t: 2.6 + Math.random() }); } }
+  crumbs(p) { for (let i = 0; i < 6; i++) { if (this.d.length >= ND) this.d.shift(); this.d.push({ p: p.clone(), v: V(Math.random() - .5, Math.random() * .6, Math.random() - .5), r: .006 + Math.random() * .006, t: 1.2, hit: 0 }); } }
   stain(p, nor, r) { if (this.s.length >= NS) this.s.shift(); this.s.push({ p: p.clone(), q: new T.Quaternion().setFromUnitVectors(V(0, 0, 1), nor), r }); }
   lid(x, y, z, sx, sy, sz) { const m = new T.Mesh(this.cap, this.mat); m.position.set(x, y, z); m.scale.set(sx, Math.max(sy, .03), sz); return m; }
   // objs: world-space meshes/groups to copy into one loose piece

@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#14203f",
-  "theme_color": "#14203f",
+  "background_color": "#0c0b0a",
+  "theme_color": "#0c0b0a",
   "categories": [
     "games"
   ],
