@@ -4,8 +4,10 @@ export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const CS = 4, cells = new Map(), a = V(), b = V(), q = new T.Quaternion();
 export const solids = [];
 function add(s, r) { // r: radius of the bounding circle in xz around s.c
-  solids.push(s); s.k = 0; for (let i = Math.floor((s.c.x - r) / CS); i <= Math.floor((s.c.x + r) / CS); i++) for (let j = Math.floor((s.c.z - r) / CS); j <= Math.floor((s.c.z + r) / CS); j++) { const k = i * 1000 + j; cells.has(k) ? cells.get(k).push(s) : cells.set(k, [s]); } return s;
+  solids.push(s); s.k = 0; s.in = []; for (let i = Math.floor((s.c.x - r) / CS); i <= Math.floor((s.c.x + r) / CS); i++) for (let j = Math.floor((s.c.z - r) / CS); j <= Math.floor((s.c.z + r) / CS); j++) { const k = i * 1000 + j; if (!cells.has(k)) cells.set(k, []); const c = cells.get(k); c.push(s); s.in.push(c); } return s;
 }
+// take shapes out of the world again (an edited map)
+export function unsolid(L) { const dead = new Set(L); for (const s of dead) for (const c of s.in) { const i = c.indexOf(s); if (i >= 0) c.splice(i, 1); } for (let i = solids.length - 1; i >= 0; i--) if (dead.has(solids[i])) solids.splice(i, 1); }
 export const solid = {
   box: (c, h, rot, e) => add({ t: 0, c: c.clone(), h: h.clone(), q: rot ? rot.clone() : new T.Quaternion(), i: rot ? rot.clone().invert() : new T.Quaternion(), ...e }, h.length()),
   cyl: (c, r, hh, e) => add({ t: 1, c: c.clone(), r, hh, ...e }, r),

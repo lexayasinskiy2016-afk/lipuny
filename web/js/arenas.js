@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { V, builder, solid, closest, merge } from './solids.js';
 import { cv, tx, sign, ZONE, GATE } from './map.js';
+import { Plot, HALF } from './blocks.js';
 let seed = 77; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)], PI = Math.PI, O = { d: 0, n: V(), s: null };
 const free = (x, z, r, y = .6) => { closest(V(x, y, z), r + .1, O, true); return O.d >= r; };
 // n spots on the free floor, as far from each other as they fit
@@ -53,7 +54,22 @@ function factory(B, c) {
   const any = () => [X + rr(-A + 1.2, A - 1.2), rr(-D + 1.2, D - 1.2)]; return { any, near: () => [X + rr(-A + 2, A - 2), rr(14.5, D - 2.4)], far: () => [X + rr(-A + 3, A - 3), rr(-D + 2, -7)], exit: V(X + 8, 0, -D + 1.3), ry: 0, top: H - .4, clamp: p => { p.x = T.MathUtils.clamp(p.x, X - A + .3, X + A - .3); p.z = T.MathUtils.clamp(p.z, -D + .3, D - .3); } };
 }
 
-export const NAMES = ['Лес', 'Backrooms', 'Пещера', 'Завод'];
+// the room in front of the hunt: nobody stays here once it begins
+function waiting(B, c) {
+  const X = c.x, A = 7, D = 5, H = 4.4, sh = v => .55 + .45 * Math.min(1, v.y / 3), w = (x, z, l, along) => B.box('stone', V(X + x, H / 2, z), along ? V(.4, H, l) : V(l, H, .4), { r: 0, color: '#6d7076', tile: 2.2, shade: sh });
+  for (const s of [-1, 1]) w(s * (A + .2), 0, D * 2 + .8, true); w(0, D + .2, A * 2, false); for (const s of [-1, 1]) w(s * 4.9, -D - .2, 4.2, false); B.box('stone', V(X, 3.85, -D - .2), V(5.6, 1.1, .4), { r: 0, color: '#6d7076', tile: 2.2 });
+  B.geo('plates', new T.PlaneGeometry(A * 2, D * 2 + 5, 8, 8).rotateX(-PI / 2), new T.Matrix4().makeTranslation(X, 0, -2.5), '#777c7e', 2); B.box('plates', V(X, H + .1, -2.5), V(A * 2 + 1, .2, D * 2 + 6), { r: 0, color: '#3c4145', tile: 2 });
+  // behind the bars: a short dark passage
+  for (const s of [-1, 1]) B.box('stone', V(X + s * 3, 2, -D - 2.6), V(.4, 4.2, 5), { r: 0, color: '#2c2a2e' }); B.box('plain', V(X, 2, -D - 5), V(6.4, 4.2, .3), { r: 0, color: '#0b0a0c' }); for (const s of [-1, 1]) B.sph('glow', V(X + s * 2.6, 2.7, -D - 2), .12, { color: '#ff3a1f', ghost: true });
+  for (let i = -6; i <= 6; i++) B.box('plain', V(X + i * .42, .012, -D + .75), V(.21, .02, .5), { r: 0, color: i % 2 ? '#17181b' : '#d8a63a', ghost: true });
+  for (const x of [-3.5, 0, 3.5]) { B.box('metal', V(X + x, H - .08, .5), V(.3, .12, 1.7), { color: '#2b2f33', ghost: true }); B.box('glow', V(X + x, H - .15, .5), V(.2, .03, 1.5), { color: '#fff2d2', ghost: true, r: 0 }); }
+  for (const s of [-1, 1]) { B.box('wood', V(X + s * 6.2, .45, 1.8), V(.6, .1, 3.4), { color: '#7a5236' }); for (const z of [.4, 3.2]) B.box('metal', V(X + s * 6.2, .2, z), V(.5, .42, .1), { color: '#3a3f45' }); }
+  // something to climb while you wait
+  for (let i = 0; i < 9; i++) B.cap('metal', V(X - 6.85, .5 + i * .38, -3.4), V(X - 6.85, .5 + i * .38, -1.9), .05, { color: '#c79a2c', seg: 8 }); for (const [x, y] of [[-4.9, 2.6], [4.9, 2.6]]) B.box('plates', V(X + x, y, -3.9), V(2.6, .16, 1.6), { r: 0, color: '#8a8f8c' }); for (let i = 0; i < 3; i++) B.box('wood', V(X + 5.6 - i * .15, .4 + i * .8, -2.2 - i * .3), V(.8, .8, .8), { ry: i * .3, color: '#8a6a48', r: .02 });
+  return { exit: V(X, 0, D - .1), ry: PI, top: H - .3, clamp: p => { p.x = T.MathUtils.clamp(p.x, X - A + .3, X + A - .3); p.z = T.MathUtils.clamp(p.z, -D + .3, D - .3); } };
+}
+
+export const HUNTS = 4, PLOT = 4, WAIT = 5, NAMES = ['Лес', 'Backrooms', 'Пещера', 'Завод'];
 const MOOD = [null, { fog: ['#8c8050', 5, 38], sky: '#fff6d8', gnd: '#b3a67c', k: 3.3, moon: 0 }, { fog: ['#120d2c', 8, 62], sky: '#c9c4f0', gnd: '#5f8f96', k: 4.2, moon: .9 }, { fog: ['#1a2324', 12, 78], sky: '#ffe6c4', gnd: '#7d8c90', k: 4.3, moon: .9 }];
 export function buildArenas(scene, map) {
   const list = [{ id: 0, name: NAMES[0], g: map.base, start: [[-1.5, -31], [1.5, -31.5], [-3.4, -34], [3.2, -35], [0, -37], [-1, -40]].map(([x, z]) => V(x, .7, z)).filter(p => free(p.x, p.z, .4)), far: [...Array(8)].map((_, i) => V(Math.cos(i * PI / 8 + PI) * -24, 1.6, ZONE.z - 4 - Math.abs(Math.sin(i * PI / 8)) * 20)).filter(p => free(p.x, p.z, .9, 1.2)), lights: map.lights, spots: map.spots, by: map.by, exit: V(0, 0, GATE), ry: PI, top: 24, clamp() { } }];
@@ -61,7 +77,9 @@ export function buildArenas(scene, map) {
   [backrooms, cave, factory].forEach((f, i) => { seed = 1000 + i * 77; const B = builder(), g = new T.Group(), c = V(300 + i * 150, 0, 0), a = f(B, c); if (a.pool) { const o = B.B.pool = { p: [], n: [], u: [], c: [], i: [] }; for (const [x, z, r, q] of a.pool) { const k = o.p.length / 3, C = new T.Color(q); for (const [m, n] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { o.p.push(x + m * r, .015, z + n * r); o.n.push(0, 1, 0); o.u.push(m * .5 + .5, n * .5 + .5); o.c.push(C.r, C.g, C.b); } o.i.push(k, k + 1, k + 2, k, k + 2, k + 3); } } B.build(g, mats); g.visible = false; scene.add(g);
     const start = scatter(8, 3, .5, a.near, () => .7), out = [a.exit], far = scatter(5, 5, .95, a.far, () => 1.6, start.slice(0, 1)); let lights = scatter(12, 9, .5, a.any, () => rr(.8, 1.3), [...out, start[0]]); if (a.plat) lights = lights.map((l, k) => k % 4 === 0 && a.plat[k] ? a.plat[k].clone().add(V(0, 1.1, 0)) : l);
     list.push({ ...a, id: i + 1, name: NAMES[i + 1], g, mood: MOOD[i + 1], start, far, lights, spots: scatter(16, 8, .6, a.any, () => 0, out), by: scatter(2, 5, .6, a.near, () => 0, []) }); });
-  return list;
+  { const X = 750, plot = new Plot(scene, mats, X); plot.g.visible = false; list.push({ id: PLOT, name: 'Карта', g: plot.g, plot, mood: { fog: ['#a9cdea', 34, 120], sky: '#ffffff', gnd: '#8f9c86', k: 3.1, moon: 2.2 }, start: [V(X, .7, 0)], far: [V(X, 1.6, -8)], lights: [], spots: [], by: [], exit: V(X, 0, 0), ry: 0, top: 29, clamp: p => { p.x = T.MathUtils.clamp(p.x, X - HALF + .3, X + HALF - .3); p.z = T.MathUtils.clamp(p.z, -HALF + .3, HALF - .3); } }); }
+  { const B = builder(), g = new T.Group(), a = waiting(B, V(900, 0, 0)); B.build(g, mats); g.visible = false; scene.add(g); list.push({ ...a, id: WAIT, name: 'Сбор', g, mood: { fog: ['#2a2724', 14, 50], sky: '#ffefd4', gnd: '#b9b4a8', k: 5.2, moon: .5 }, start: [[-2, 2.5], [0, 3], [2, 2.5], [-3.5, 1], [3.5, 1], [0, 1], [-1.5, -.6], [1.5, -.6], [-4.6, 3], [4.6, 3]].map(([x, z]) => V(900 + x, .7, z)), far: [V(900, 1.6, -4)], lights: [], spots: [], by: [] }); }
+  list.mats = mats; return list;
 }
 // iron bars that go up when the way is open
 export function bars(scene, p, ry, w, h, frame) {

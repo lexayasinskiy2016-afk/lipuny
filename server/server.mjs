@@ -3,11 +3,30 @@
 import { createServer } from 'http';
 import { randomBytes, createHash } from 'crypto';
 import { WebSocketServer } from 'ws';
-const REGION = process.env.REGION || 'test', MAX = 6, TICK = 1000 / 15, salt = randomBytes(16);
+const REGION = process.env.REGION || 'test', MAX = 12, TICK = 1000 / 15, salt = randomBytes(16);
 const lobbies = new Map(), perIp = new Map(), banned = new Map(), reports = new Map();
 const BAD = /(ху[йеияю]|пизд|[её]б[аеуло]|бля[тд]|мудак|пид[оа]р|нахуй|fuck|shit|nigg|fag|cunt|bitch|porn|порн|hitler|гитлер|h[uy][yij]|pizd|[ey]b[ae]t|blya[dt]|mudak|pid[oa]r|suka|dick|nazi)/i;
 const LAT = s => String(s || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12), clean = s => { const n = LAT(s); return !n || BAD.test(n.replace(/[_-]/g, '')) ? 'LIPUN' : n; }; // names: Latin letters only
-const http = createServer((q, r) => { r.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); let n = 0; for (const l of lobbies.values()) n += l.who.size; r.end(JSON.stringify({ region: REGION, players: n })); });
+// Maps built by players. They live in memory, like everything here: when the server falls asleep they are gone, and their authors' games bring them back.
+const maps = new Map(), posts = new Map(), hidden = new Map(), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, dirty = s => BAD.test(s.replace(/[ _-]/g, '')), title = s => String(s || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^А-ЯA-Z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
+const partOk = o => Array.isArray(o) && o.length === 7 && int(o[0], 0, 91) && o[0] % 20 < 12 && int(o[1], -120, 120) && int(o[2], 0, 112) && int(o[3], -120, 120) && int(o[4], 0, 7) && int(o[5], 0, 3) && int(o[6], 0, 79);
+const mapId = m => { const s = JSON.stringify([m.n, m.a, m.sky, m.fl, m.o]); let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+const tagOf = q => createHash('sha256').update(salt).update(String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim()).digest('hex').slice(0, 12);
+function shelve(o, tag) { // a new map from a player
+  if (!o || !Array.isArray(o.o) || !int(o.o.length, 6, 500) || !o.o.every(partOk) || !int(o.sky, 0, 5) || !int(o.fl, 0, 7)) return { no: 'bad' }; const n = title(o.n), a = clean(o.a); if (!n || dirty(n) || n !== o.n || a !== o.a) return { no: 'name' };
+  const m = { n, a, sky: o.sky, fl: o.fl, o: o.o }, id = mapId(m); if (hidden.has(id)) return { no: 'out' }; if (maps.has(id)) return { id }; if ([...maps.values()].filter(x => x.tag === tag).length >= 10) return { no: 'full' };
+  if (maps.size >= 300) maps.delete(maps.keys().next().value); maps.set(id, { m, tag, at: Date.now(), by: new Set() }); return { id };
+}
+const http = createServer((q, r) => {
+  const send = (o, c = 200) => { r.writeHead(c, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); }, [, a, id, act] = String(q.url).split('?')[0].split('/');
+  if (a === 'maps' && q.method === 'GET') { if (!id) return send({ maps: [...maps].slice(-120).reverse().map(([id, x]) => ({ id, n: x.m.n, a: x.m.a, c: x.m.o.length })) }); const x = maps.get(id); return x ? send(x.m) : send({ no: 'none' }, 404); }
+  if (a === 'maps' && q.method === 'POST') {
+    const tag = tagOf(q), now = Date.now(), t = (posts.get(tag) || []).filter(x => now - x < 6e5); if (t.length >= 40) return send({ no: 'full' }, 429); t.push(now); posts.set(tag, t);
+    if (act === 'report') { const x = maps.get(id); if (x) { x.by.add(tag); console.log(JSON.stringify({ report: 'map', id, name: x.m.n, total: x.by.size, at: new Date().toISOString() })); if (x.by.size >= 3) { maps.delete(id); hidden.set(id, now); } } return send({ ok: 1 }); }
+    let n = 0; const b = []; q.on('data', d => { n += d.length; if (n > 24000) { if (!r.headersSent) send({ no: 'bad' }, 413); q.destroy(); } else b.push(d); }); q.on('end', () => { if (r.headersSent) return; let o; try { o = JSON.parse(Buffer.concat(b)); } catch { return send({ no: 'bad' }, 400); } send(shelve(o, tag)); }); return;
+  }
+  let n = 0; for (const l of lobbies.values()) n += l.who.size; send({ region: REGION, players: n });
+});
 const wss = new WebSocketServer({ server: http, maxPayload: 4096, perMessageDeflate: false });
 const say = (c, o) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(o)); }, others = c => c.lobby ? [...c.lobby.who.values()].filter(x => x !== c) : [];
 const out = (tag, ms) => banned.set(tag, Date.now() + ms), isOut = tag => (banned.get(tag) || 0) > Date.now();
@@ -35,6 +54,6 @@ wss.on('connection', (ws, q) => {
 const all = new Set();
 // one parcel per player per tick: [slot, kind, length(2), data]... : the last pose of everybody else and what they said since
 setInterval(() => { for (const l of lobbies.values()) { const parts = [...l.who.values()].map(c => { const a = []; const add = (k, d) => { const h = Buffer.alloc(4); h[0] = c.slot; h[1] = k; h.writeUInt16BE(d.length, 2); a.push(h, d); }; if (c.pose) add(1, c.pose); for (const v of c.voice) add(2, v); c.pose = null; c.voice = []; return [c, a]; }); for (const [c] of parts) { const m = parts.flatMap(([x, a]) => x === c ? [] : a); if (m.length && c.ws.readyState === 1 && c.ws.bufferedAmount < 60000) c.ws.send(Buffer.concat(m)); } } }, TICK);
-setInterval(() => { const now = Date.now(); for (const c of all) c.gone ? all.delete(c) : c.ping(); for (const [k, t] of banned) if (t < now) banned.delete(k); for (const [k, r] of reports) { for (const [w, t] of r) if (now - t > 36e5) r.delete(w); if (!r.size) reports.delete(k); } }, 25000);
+setInterval(() => { const now = Date.now(); for (const c of all) c.gone ? all.delete(c) : c.ping(); for (const [k, t] of banned) if (t < now) banned.delete(k); for (const [k, t] of posts) if (now - t.at(-1) > 6e5) posts.delete(k); for (const [k, r] of reports) { for (const [w, t] of r) if (now - t > 36e5) r.delete(w); if (!r.size) reports.delete(k); } }, 25000);
 process.on('SIGTERM', () => { for (const c of all) c.ws.close(); http.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
 http.listen(process.env.PORT || 10000, () => console.log(`Липуны, сервер ${REGION}, порт ${http.address().port}`));

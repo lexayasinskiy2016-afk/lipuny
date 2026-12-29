@@ -8,7 +8,7 @@ function mqtt(url, topic, onMsg, onState) { // the four packets we need: connect
   return { send(d) { if (s?.readyState === 1) { const t = str(topic), o = new Uint8Array(t.length + d.length); o.set(t); o.set(d, t.length); s.send(pack(0x30, o)); } }, close() { dead = true; clearInterval(ping); try { s.close(); } catch { } } };
 }
 export function net(on) { // on: { join(id), leave(id), pose(id, data), event(id, data), voice(id, stream), state() }
-  const N = { id: rid(), room: '', up: 0, peers: new Map(), max: 8, track: null }; let key, links = [], hello, seen = new Set();
+  const N = { id: rid(), room: '', up: 0, peers: new Map(), max: 12, track: null }; let key, links = [], hello, seen = new Set();
   const seal = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; }, cast = async o => { const d = await seal({ ...o, f: N.id, n: rid() }); links.forEach(l => l.send(d)); };
   const drop = id => { const p = N.peers.get(id); if (!p) return; N.peers.delete(id); try { p.pc.close(); } catch { } if (p.live) on.leave(id); on.state(); };
   function make(id) {
