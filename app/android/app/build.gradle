@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'io.github.lexayasinskiy2016_afk.lipuny'
+    compileSdk 35
+    defaultConfig { applicationId 'io.github.lexayasinskiy2016_afk.lipuny'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0' }
+    // the key never goes to the repository: LIPUNY_KEY is the path to it, LIPUNY_PASS the password
+    signingConfigs { release { if (System.getenv('LIPUNY_KEY')) { storeFile file(System.getenv('LIPUNY_KEY')); storePassword System.getenv('LIPUNY_PASS'); keyAlias 'lipuny'; keyPassword System.getenv('LIPUNY_PASS') } } }
+    buildTypes { release { minifyEnabled false; if (System.getenv('LIPUNY_KEY')) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+}

@@ -5,6 +5,7 @@ VR-догонялки в браузере Quest: ходишь на руках, �
 - Играть с другом: введите одно и то же слово комнаты и нажмите «Войти в VR».
 - `index.html` — игра по ссылке (шлем, телефон, компьютер), собирается из `web/`.
 - `quest/` — сборка только для VR, без меню, для Meta.
+- Приложения для Windows и Android: [скачать](https://github.com/lexayasinskiy2016-afk/lipuny/releases/latest). Они открывают игру с сайта, поэтому всегда самые новые. Исходники в `app/pc` (`npm install`, `npm run build`) и `app/android` (`gradle assembleRelease`, ключ подписи задают `LIPUNY_KEY` и `LIPUNY_PASS`, в репозитории его нет).
 - Сборка: `npm install`, затем `npm run build`.
 
 Используется [three.js](https://threejs.org), лицензия в `LICENSE-three.txt`.
