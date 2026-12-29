@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node tools/build-quest.mjs && cp site/* ." },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
