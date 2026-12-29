@@ -3,8 +3,8 @@ import * as T from 'three';
 import { V, builder, solid } from './solids.js';
 let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)], PI = Math.PI, Y = V(0, 1, 0);
 export const R = 9, ZONE = { x: 0, z: -66, r: 40 }, GATE = -27;
-const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
-const tx = (c, rep = true) => { const t = new T.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.colorSpace = T.SRGBColorSpace; return t; };
+export const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
+export const tx = (c, rep = true) => { const t = new T.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.colorSpace = T.SRGBColorSpace; return t; };
 export function sign(text, bg, fg, w = 1024, h = 220) { return new T.MeshBasicMaterial({ toneMapped: false, map: tx(cv(w, h, g => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = fg; g.font = `900 ${h * .56}px Impact,"Arial Narrow","Roboto Condensed",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h * .54, w * .9); }), false) }); }
 const surf = (base, f, s = 256) => tx(cv(s, s, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); f(g, w, h); }));
 const dots = (n, a, r0, r1) => (g, w, h) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${rnd() * a})`; const s = rr(r0, r1); g.fillRect(rnd() * w, rnd() * h, s, s); } };
@@ -92,14 +92,14 @@ export function buildMap(scene, renderer, fast) {
     grass: L({ side: T.DoubleSide, alphaTest: .4, map: tx(cv(128, 64, g => { for (let i = 0; i < 16; i++) { const x = rr(6, 122); g.fillStyle = `rgb(${rr(170, 240)},255,${rr(200, 240)})`; g.beginPath(); g.moveTo(x - 4, 64); g.quadraticCurveTo(x, 30, x + rr(-14, 14), rr(0, 20)); g.quadraticCurveTo(x + 4, 34, x + 4, 64); g.fill(); } }), false) }),
     pool: new T.MeshBasicMaterial({ vertexColors: true, map: glowT, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
   }; for (const k of ['glow', 'pool', 'night', 'grass', 'moss', 'pine']) mats[k].userData.noShadow = true;
-  const tris = B.build(scene, mats);
+  const base = new T.Group(); scene.add(base); const tris = B.build(base, mats);
   /* sky, moon, lamps */
   scene.background = tx(cv(1024, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h / 2); q.addColorStop(0, '#0a1034'); q.addColorStop(.6, '#1c2b66'); q.addColorStop(1, '#22365f'); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .9})`; g.fillRect(rnd() * w, rnd() * h * .46, rr(.6, 1.8), rr(.6, 1.8)); } const m = g.createRadialGradient(300, 120, 0, 300, 120, 70); m.addColorStop(0, 'rgba(255,250,225,1)'); m.addColorStop(.22, 'rgba(255,248,220,1)'); m.addColorStop(.26, 'rgba(190,205,255,.35)'); m.addColorStop(1, 'rgba(160,180,255,0)'); g.fillStyle = m; g.fillRect(200, 20, 200, 200); g.fillStyle = '#22365f'; g.fillRect(0, h / 2, w, h / 2); }), false); scene.background.mapping = T.EquirectangularReflectionMapping; scene.fog = new T.Fog('#22365f', 14, 82);
-  scene.add(new T.HemisphereLight('#b4c4ff', '#6f7f90', 3.1)); const az = (300 / 1024 - .5) * 2 * PI, moon = new T.DirectionalLight('#cfdcff', 3.6); moon.position.set(Math.cos(az) * 60, 70, Math.sin(az) * 60 + ZONE.z); moon.target.position.set(0, 0, ZONE.z + 8); scene.add(moon, moon.target);
+  const hemi = new T.HemisphereLight('#b4c4ff', '#6f7f90', 3.1); scene.add(hemi); const az = (300 / 1024 - .5) * 2 * PI, moon = new T.DirectionalLight('#cfdcff', 3.6); moon.position.set(Math.cos(az) * 60, 70, Math.sin(az) * 60 + ZONE.z); moon.target.position.set(0, 0, ZONE.z + 8); scene.add(moon, moon.target);
   moon.castShadow = true; moon.shadow.mapSize.set(fast ? 1024 : 2048, fast ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 5, far: 190 }); moon.shadow.bias = -.001; moon.shadow.normalBias = .08; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const lamp = new T.PointLight('#ffb871', 46, 17, 1.55); lamp.position.set(0, 4.9, 3.2); const lamp2 = new T.PointLight('#ffd9b0', 16, 9, 1.6); lamp2.position.set(R - 1.6, 2.6, 0); scene.add(lamp, lamp2);
-  const sg = (t, b, f, p, ry, w) => { const m = new T.Mesh(new T.PlaneGeometry(w, w * .215), sign(t, b, f)); m.position.copy(p); m.rotation.y = ry; scene.add(m); return m; };
+  const sg = (t, b, f, p, ry, w) => { const m = new T.Mesh(new T.PlaneGeometry(w, w * .215), sign(t, b, f)); m.position.copy(p); m.rotation.y = ry; base.add(m); return m; };
   sg('ВЫХОД В ЛЕС', '#15100d', '#cfc2a4', V(0, 3.5, -R + .1), 0, 2.6); sg('ОПАСНАЯ ЗОНА', '#1a0808', '#c4302b', V(0, 3.05, GATE + .28), 0, 3.4); sg('ЛОББИ', '#15100d', '#d8b25a', V(0, 3.05, GATE - .28), PI, 2.4);
   const ff = new T.InstancedMesh(new T.IcosahedronGeometry(.13, 1), new T.MeshBasicMaterial({ color: '#ffe45c', toneMapped: false }), 12), halo = new T.InstancedMesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: glowT, color: '#ffc933', transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false }), 12); ff.frustumCulled = halo.frustumCulled = false; scene.add(ff, halo);
-  return { tris, lights, ff, halo, glowT, spots, by, plate };
+  return { tris, lights, ff, halo, glowT, spots, by, plate, base, mats, hemi, moon, bg: scene.background };
 }

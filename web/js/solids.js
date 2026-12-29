@@ -20,7 +20,7 @@ export function dist(s, p, n) {
   const l = n.length() || 1e-6; n.divideScalar(l); return l - s.r;
 }
 let stamp = 0; const list = [];
-export function near(p, r) { list.length = 0; stamp++; for (let i = Math.floor((p.x - r) / CS); i <= Math.floor((p.x + r) / CS); i++) for (let j = Math.floor((p.z - r) / CS); j <= Math.floor((p.z + r) / CS); j++) { const c = cells.get(i * 1000 + j); if (c) for (const s of c) if (s.k !== stamp) { s.k = stamp; list.push(s); } } return list; }
+export function near(p, r) { list.length = 0; stamp++; for (let i = Math.floor((p.x - r) / CS); i <= Math.floor((p.x + r) / CS); i++) for (let j = Math.floor((p.z - r) / CS); j <= Math.floor((p.z + r) / CS); j++) { const c = cells.get(i * 1000 + j); if (c) for (const s of c) if (s.k !== stamp && !s.off) { s.k = stamp; list.push(s); } } return list; }
 const nn = V();
 // closest surface within r of p: {d, n}; the ground is y=0
 export function closest(p, r, out, noFloor) { out.d = noFloor ? 9 : p.y; out.n.set(0, 1, 0); out.s = null; for (const s of near(p, r)) { const d = dist(s, p, nn); if (d < out.d) { out.d = d; out.n.copy(nn); out.s = s; } } return out.d < r; }
