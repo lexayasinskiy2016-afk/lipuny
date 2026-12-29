@@ -117,6 +117,8 @@ export function world(X) { // X: what the game lends us
     if (o.e === 'snap') { const t = traps.findIndex(t => t.id === o.id); if (t >= 0) { snd.snap(traps[t].p); scene.remove(traps[t].m); traps.splice(t, 1); } } if (o.e === 'ko' && f.role) { f.ko = Math.min(8, +o.t || 0); f.c && gore.burst(f.h.clone(), 14, V(0, 1, 0), 2.4); snd.crash(); if (o.by === X.N().id) { W.task('ko'); W.earn(25, 'Монстр вырублен!'); } else say(`${f.name}: монстр вырублен, беги!`, 2.5); }
     if (o.e === 'loot' && Array.isArray(o.g)) { const g = o.g.filter(okId).slice(0, 40); if (o.n === W.n) g.forEach(lift); else early = { n: o.n, g }; }
   };
+  // a bot takes a thing from the ground
+  W.pull = id => { if (!lift(id)) return false; tell({ e: 'take', id, n: W.n }); return true; };
   W.greet = id => { X.N().tell(id, { e: 'loot', n: W.n, g: (fixed.length ? fixed.map(t => t.id) : KINDS.map((_, i) => '' + i)).filter(i => !W.loot.has(i)) }); show(); };
   W.gone = f => { for (const h of f.H) if (h.itemM) scene.remove(h.itemM); };
   W.hide = v => { for (const h of H) if (h.itemM) h.itemM.visible = v; };

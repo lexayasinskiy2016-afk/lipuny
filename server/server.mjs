@@ -25,16 +25,25 @@ const http = createServer((q, r) => {
     if (act === 'report') { const x = maps.get(id); if (x) { x.by.add(tag); console.log(JSON.stringify({ report: 'map', id, name: x.m.n, total: x.by.size, at: new Date().toISOString() })); if (x.by.size >= 3) { maps.delete(id); hidden.set(id, now); } } return send({ ok: 1 }); }
     let n = 0; const b = []; q.on('data', d => { n += d.length; if (n > 24000) { if (!r.headersSent) send({ no: 'bad' }, 413); q.destroy(); } else b.push(d); }); q.on('end', () => { if (r.headersSent) return; let o; try { o = JSON.parse(Buffer.concat(b)); } catch { return send({ no: 'bad' }, 400); } send(shelve(o, tag)); }); return;
   }
+  // the servers players made themselves; the hidden ones open only by their number
+  if (a === 'servers') return send({ servers: [...lobbies.values()].filter(l => l.sid && !l.hide).sort((a, b) => b.who.size - a.who.size).slice(0, 60).map(l => ({ id: l.sid, n: l.n, p: l.who.size, max: MAX })) });
   let n = 0; for (const l of lobbies.values()) n += l.who.size; send({ region: REGION, players: n });
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 4096, perMessageDeflate: false });
 const say = (c, o) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(o)); }, others = c => c.lobby ? [...c.lobby.who.values()].filter(x => x !== c) : [];
 const out = (tag, ms) => banned.set(tag, Date.now() + ms), isOut = tag => (banned.get(tag) || 0) > Date.now();
 function leave(c) { const l = c.lobby; if (!l) return; c.lobby = null; l.who.delete(c.id); l.votes.delete(c.id); for (const v of l.votes.values()) v.delete(c.id); for (const x of l.who.values()) say(x, { t: 'out', id: c.id }); if (!l.who.size) lobbies.delete(l.key); }
+// a player's own server: a name, and a number of five digits; the first digit tells the region, so a friend needs nothing but the number
+const HEAD = { cis: 1, us: 2 }[REGION] || 3, makes = new Map(), bySid = id => [...lobbies.values()].find(x => x.sid === id), okSid = id => typeof id === 'string' && /^\d{5}$/.test(id) && id[0] === String(HEAD);
+function own(c, o) {
+  let l = okSid(o.id) ? bySid(o.id) : null; if (l) { if (l.who.size >= MAX) return 'full'; if (l.out.has(c.tag) || !l.hide && isOut(c.tag)) return 'ban'; return l; } if (!o.make) return 'gone';
+  const n = title(o.make.n); if (n.length < 3 || dirty(n)) return 'name'; if (isOut(c.tag) && !o.make.hide) return 'ban'; const now = Date.now(), t = (makes.get(c.tag) || []).filter(x => now - x < 6e5); if (t.length >= 12 || lobbies.size >= 60) return 'full'; t.push(now); makes.set(c.tag, t);
+  let sid = okSid(o.id) ? o.id : ''; while (!sid || bySid(sid)) sid = HEAD + String(Math.floor(Math.random() * 1e4)).padStart(4, '0'); l = { key: 'own-' + sid, sid, n, hide: !!o.make.hide, open: !o.make.hide, boss: c.tag, out: new Set(), who: new Map(), votes: new Map() }; lobbies.set(l.key, l); return l;
+}
 function join(c, o) {
-  let l; if (o.open) { if (isOut(c.tag)) return say(c, { t: 'no', why: 'ban' }); l = [...lobbies.values()].filter(x => x.open && x.who.size < MAX).sort((a, b) => b.who.size - a.who.size)[0]; } else { if (!/^[0-9a-f]{32}$/.test(o.key)) return c.ws.close(); l = lobbies.get(o.key); if (l && l.who.size >= MAX) return say(c, { t: 'no', why: 'full' }); }
+  let l; if (o.id || o.make) { l = own(c, o); if (typeof l === 'string') return say(c, { t: 'no', why: l }); } else if (o.open) { if (isOut(c.tag)) return say(c, { t: 'no', why: 'ban' }); l = [...lobbies.values()].filter(x => x.open && !x.sid && x.who.size < MAX).sort((a, b) => b.who.size - a.who.size)[0]; } else { if (!/^[0-9a-f]{32}$/.test(o.key)) return c.ws.close(); l = lobbies.get(o.key); if (l && l.who.size >= MAX) return say(c, { t: 'no', why: 'full' }); }
   if (!l) { if (lobbies.size >= 60) return say(c, { t: 'no', why: 'full' }); l = { key: o.open ? 'open-' + randomBytes(6).toString('hex') : o.key, open: !!o.open, who: new Map(), votes: new Map() }; lobbies.set(l.key, l); }
-  const used = new Set([...l.who.values()].map(x => x.slot)); c.slot = 0; while (used.has(c.slot)) c.slot++; c.pose = null; c.voice = []; c.lobby = l; for (const x of l.who.values()) say(x, { t: 'in', id: c.id, slot: c.slot }); say(c, { t: 'hi', id: c.id, peers: [...l.who.values()].map(x => [x.id, x.slot]) }); l.who.set(c.id, c);
+  const used = new Set([...l.who.values()].map(x => x.slot)); c.slot = 0; while (used.has(c.slot)) c.slot++; c.pose = null; c.voice = []; c.lobby = l; for (const x of l.who.values()) say(x, { t: 'in', id: c.id, slot: c.slot }); say(c, { t: 'hi', id: c.id, sid: l.sid, n: l.n, boss: l.boss === c.tag, hide: l.hide ? 1 : 0, peers: [...l.who.values()].map(x => [x.id, x.slot]) }); l.who.set(c.id, c);
 }
 function kick(l, x, ms) { say(x, { t: 'no', why: 'ban' }); if (ms) out(x.tag, ms); leave(x); x.ws.close(); }
 wss.on('connection', (ws, q) => {
@@ -47,13 +56,14 @@ wss.on('connection', (ws, q) => {
     let o; try { o = JSON.parse(b); } catch { return; } if (!o || typeof o !== 'object') return; const l = c.lobby;
     if (o.t === 'join' && !l) return join(c, o); if (!l) return; const x = l.who.get(o.to);
     if (o.t === 'e' && o.d && typeof o.d === 'object') { if (o.d.e === 'me') c.name = o.d.name = l.open ? clean(o.d.name) : LAT(o.d.name) || 'LIPUN'; const m = { t: 'e', f: c.id, d: o.d }; if (o.to) x && say(x, m); else for (const y of others(c)) say(y, m); }
-    if (o.t === 'kick' && x && x !== c && l.who.size >= 3) { const v = l.votes.get(x.id) || new Set(); v.add(c.id); l.votes.set(x.id, v); const need = Math.floor((l.who.size - 1) / 2) + 1; for (const y of l.who.values()) if (y !== x) say(y, { t: 'vote', id: x.id, n: v.size, need }); if (v.size >= need) kick(l, x, l.open ? 6e5 : 0); }
+    if (o.t === 'kick' && x && x !== c && l.boss === c.tag && x.tag !== c.tag) { l.out.add(x.tag); kick(l, x, 0); }
+    else if (o.t === 'kick' && x && x !== c && l.who.size >= 3) { const v = l.votes.get(x.id) || new Set(); v.add(c.id); l.votes.set(x.id, v); const need = Math.floor((l.who.size - 1) / 2) + 1; for (const y of l.who.values()) if (y !== x) say(y, { t: 'vote', id: x.id, n: v.size, need }); if (v.size >= need) kick(l, x, l.open ? 6e5 : 0); }
     if (o.t === 'report' && x && x !== c) { const r = reports.get(x.tag) || new Map(); r.set(c.tag, now); reports.set(x.tag, r); console.log(JSON.stringify({ report: x.name, player: x.tag, by: c.tag, lobby: l.key.slice(0, 11), total: r.size, at: new Date().toISOString() })); if (l.open && r.size >= 3) kick(l, x, 36e5); }
   });
 });
 const all = new Set();
 // one parcel per player per tick: [slot, kind, length(2), data]... : the last pose of everybody else and what they said since
 setInterval(() => { for (const l of lobbies.values()) { const parts = [...l.who.values()].map(c => { const a = []; const add = (k, d) => { const h = Buffer.alloc(4); h[0] = c.slot; h[1] = k; h.writeUInt16BE(d.length, 2); a.push(h, d); }; if (c.pose) add(1, c.pose); for (const v of c.voice) add(2, v); c.pose = null; c.voice = []; return [c, a]; }); for (const [c] of parts) { const m = parts.flatMap(([x, a]) => x === c ? [] : a); if (m.length && c.ws.readyState === 1 && c.ws.bufferedAmount < 60000) c.ws.send(Buffer.concat(m)); } } }, TICK);
-setInterval(() => { const now = Date.now(); for (const c of all) c.gone ? all.delete(c) : c.ping(); for (const [k, t] of banned) if (t < now) banned.delete(k); for (const [k, t] of posts) if (now - t.at(-1) > 6e5) posts.delete(k); for (const [k, r] of reports) { for (const [w, t] of r) if (now - t > 36e5) r.delete(w); if (!r.size) reports.delete(k); } }, 25000);
+setInterval(() => { const now = Date.now(); for (const c of all) c.gone ? all.delete(c) : c.ping(); for (const [k, t] of banned) if (t < now) banned.delete(k); for (const P of [posts, makes]) for (const [k, t] of P) if (now - t.at(-1) > 6e5) P.delete(k); for (const [k, r] of reports) { for (const [w, t] of r) if (now - t > 36e5) r.delete(w); if (!r.size) reports.delete(k); } }, 25000);
 process.on('SIGTERM', () => { for (const c of all) c.ws.close(); http.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
 http.listen(process.env.PORT || 10000, () => console.log(`Липуны, сервер ${REGION}, порт ${http.address().port}`));
