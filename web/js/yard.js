@@ -4,9 +4,10 @@ import { V, builder, solid, closest, merge } from './solids.js';
 import { put, frost, PART } from './blocks.js';
 import { sign } from './map.js';
 import { hut } from './fun.js';
+import { COSY, NOOKS } from './tricks.js';
 // only toys here: no weapons and no monsters in the quiet lobby
 export const TOYS = ['snow', 'balloon', 'spring', 'hook', 'soda', 'horn'];
-export const YARD = 8, AT = 'sand:#8', X = 1400, E = 80, ROAD = 71;
+export const YARD = 9, AT = 'sand:#9', X = 1650, E = 80, ROAD = 71;
 const PI = Math.PI, Y = V(0, 1, 0), BX = new T.BoxGeometry(1, 1, 1), CY = new T.CylinderGeometry(1, 1, 1, 14), SP = new T.SphereGeometry(1, 10, 7), CO = new T.ConeGeometry(1, 1, 14), qy = a => new T.Quaternion().setFromAxisAngle(Y, a), cl = T.MathUtils.clamp, clock = () => Date.now() / 1000, O = { d: 0, n: V(), s: null };
 const free = (x, z, r, y = .6) => { closest(V(x, y, z), r + .1, O, true); return O.d >= r; };
 const COLS = ['#d8504a', '#e08a3a', '#e6c04a', '#6fae58', '#4a9cc4', '#8a62b8', '#dc7fa8'];
@@ -47,8 +48,12 @@ export function yard(scene, mats) {
     for (const [t, x, z, c] of WAYS) { const d = Math.hypot(x, z), a = Math.atan2(-x, -z), p = u => V(u * Math.cos(a), 0, -u * Math.sin(a)).add(V(x / d * 19, 0, z / d * 19)); for (const s of [-1, 1]) { const q = p(s * 2.6); bx('wood', q.x, 1.7, q.z, .34, 3.4, .34, '#6b4a30', { ry: a }); B.sph('glow', V(X + q.x, 3.65, q.z), .2, { color: c, ghost: true }); } const m = p(0); bx('wood', m.x, 3.2, m.z, 5.6, 1.05, .2, '#4a3322', { ry: a }); sg(t, m.x - x / d * .12, 3.2, m.z - z / d * .12, a, 5, c); sg('К ЁЛКЕ', m.x + x / d * .12, 3.2, m.z + z / d * .12, a + PI, 4.4, '#ffd24a'); }
   }, .8);
 
+  /* ---------- caves and little houses to sit and hide in ---------- */
+  for (const [k, x, z, name, o] of NOOKS) { const a = Math.atan2(-x, -z), r = { house: 3.2, cave: (o?.r || 4.6) + .9, nest: 3.3, igloo: 3.7 }[k], f = V(0, 0, r).applyQuaternion(qy(a)); /* snow lies on the roofs, not on the pillows */ sec(B => { COSY[k](B, V(X + x, 0, z), a, o); if (k !== 'igloo') frost(B, .8, (_, y) => y > { house: 2.65, cave: 3.1, nest: 5.2 }[k], .35); }, 0); sg(name, x + f.x, k === 'nest' ? 2.3 : k === 'igloo' ? 2.35 : k === 'cave' ? 2.9 : 2.95, z + f.z, a, 2.4, '#ffe08a'); }
   /* ---------- the house and the gate of the game ---------- */
   const ways = [];
+  // straight ahead of where everybody appears: the green gate, one step and the chase begins
+  sec((B, bx) => { const z = 6.9; for (const s of [-1, 1]) { bx('wood', s * 1.75, 1.7, z, .5, 3.4, .6, '#3f6b45'); bx('glow', s * 1.46, 1.55, z + .1, .08, 3.1, .5, '#5dff9a', { ghost: true }); } bx('wood', 0, 3.6, z, 4.6, 1.1, .6, '#2f5235'); bx('glow', 0, 1.5, z - .1, 2.9, 3, .05, '#35d878', { ghost: true }); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) B.box('glow', V(X + s * .32, .08, z + 1.5 + i * .8), V(.8, .03, .22), { rot: qy(s * .7), r: 0, color: '#5dff9a', ghost: true }); }, 0); sg('ДОГОНЯЛКИ: БЕГИ СЮДА!', 0, 3.6, 7.22, 0, 4.4, '#7dffb0', '#12301c');
   sec((B, bx, P) => {
     const z = 40, W = 12, D = 9, L = '#8a5c3a'; for (let i = 0; i < 9; i++) { const y = .2 + i * .4; for (const s of [-1, 1]) { B.cap('bark', V(X + s * W / 2, y, z - D / 2 - .3), V(X + s * W / 2, y, z + D / 2 + .3), .21, { color: L, ghost: true, seg: 7 }); B.cap('bark', V(X + s * 1.2, y, z - D / 2), V(X + s * (W / 2 + .3), y, z - D / 2), .21, { color: L, ghost: true, seg: 7 }); } B.cap('bark', V(X - W / 2 - .3, y, z + D / 2), V(X + W / 2 + .3, y, z + D / 2), .21, { color: L, ghost: true, seg: 7 }); }
     solid.box(V(X, 1.8, z), V(W / 2 + .15, 1.8, D / 2 + .15)); for (const s of [-1, 1]) B.box('wood', V(X + s * 3.4, 5.1, z), V(8.6, .3, D + 2), { rot: new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -s * .5), r: 0, color: '#6a3a2c' }); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) bx('wood', 0, 3.8 + i * .5, z + s * D / 2, W - .6 - i * 1.85, .5, .3, '#7a4f32'); bx('stone', 4, 6.4, z + 2, 1.1, 3.4, 1.1, '#9a5a48');
@@ -56,7 +61,7 @@ export function yard(scene, mats) {
     sg('ДОМИК: КОМПЬЮТЕР, ГАРДЕРОБ, ИГРЫ', 0, 3.4, z - D / 2 - .3, PI, 5.4, '#ffe08a'); ways.push({ p: V(X, 0, z - D / 2 - .3), to: 'calm', r: 1.05 }); for (const s of [-1, 1]) { P(60, s * 8, 0, 35, 0, undefined, 1); P(42, s * 6.7, 0, 33.6); } P(64, 0, 2.9, 35.2, 4); P(62, 4.6, 0, 33, 4); P(47, -5, 0, 35); au(0, 7.6, 40); au(0, .8, 46);
     // the red gate
     const gx = 15, gz = 33, a = Math.atan2(-gx, -gz), at = (u, y, v = 0) => V(u, y, v).applyQuaternion(qy(a)).add(V(X + gx, 0, gz)), bq = (m, u, y, v, w, h, d, color, o) => B.box(m, at(u, y, v), V(w, h, d), { rot: qy(a), r: 0, color, ...o }); for (const s of [-1, 1]) { bq('stone', s * 1.75, 2, 0, .9, 4, .9, '#7a7f8c'); bq('glow', s * 1.75, 4.2, 0, .5, .4, .5, '#ff5a3a', { ghost: true }); } bq('stone', 0, 3.9, 0, 4.4, .9, .9, '#6a6f7c'); bq('glow', 0, 1.75, 0, 2.6, 3.5, .06, '#d8321e', { ghost: true }); bq('plain', 0, 1.6, -.5, 4, 3.2, .1, '#22242a'); flat(B, 'stone', gx * .74, gz * .74, 3.4, 18, .045, '#a8a4ae', a); for (const s of [-1, 1]) { const q = at(s * 2.7, 0, 1.5); P(42, q.x - X, 0, q.z); }
-    const c = at(0, 3.9, .47), m = sg('ИГРОВОЕ ЛОББИ', c.x - X, 3.9, c.z, a, 3.9, '#ff8a6a'); m.scale.y = 1.1; ways.push({ p: at(0, 0, .2), to: 'hub', r: 1.15 });
+    const c = at(0, 3.9, .47), m = sg('ИГРОВОЕ ЛОББИ', c.x - X, 3.9, c.z, a, 3.9, '#ff8a6a'); m.scale.y = 1.1; ways.push({ p: at(0, 0, .2), to: 'hub', r: 1.15 }, { p: V(X, 0, 6.9), to: 'tag', r: .95 });
   }, .85);
 
   /* ---------- the cookie kingdom ---------- */
