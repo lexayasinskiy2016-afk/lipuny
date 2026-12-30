@@ -4,12 +4,14 @@ import { V, builder, solid, closest, merge } from './solids.js';
 import { put, frost, PART } from './blocks.js';
 import { sign } from './map.js';
 import { hut } from './fun.js';
+// only toys here: no weapons and no monsters in the quiet lobby
+export const TOYS = ['snow', 'balloon', 'spring', 'hook', 'soda', 'horn'];
 export const YARD = 8, AT = 'sand:#8', X = 1400, E = 80, ROAD = 71;
 const PI = Math.PI, Y = V(0, 1, 0), BX = new T.BoxGeometry(1, 1, 1), CY = new T.CylinderGeometry(1, 1, 1, 14), SP = new T.SphereGeometry(1, 10, 7), CO = new T.ConeGeometry(1, 1, 14), qy = a => new T.Quaternion().setFromAxisAngle(Y, a), cl = T.MathUtils.clamp, clock = () => Date.now() / 1000, O = { d: 0, n: V(), s: null };
 const free = (x, z, r, y = .6) => { closest(V(x, y, z), r + .1, O, true); return O.d >= r; };
 const COLS = ['#d8504a', '#e08a3a', '#e6c04a', '#6fae58', '#4a9cc4', '#8a62b8', '#dc7fa8'];
 // the sections: what is written over the way to them, and the direction
-const WAYS = [['ПЕЧЕНЬКИ', 0, -1, '#ffd9a0'], ['ПАРКУР', 1, -1, '#8fe0ff'], ['ОРУЖИЕ И ТИР', 1, 0, '#ff9a8a'], ['БАТУТЫ', 1, 1, '#ffa8e0'], ['ДОМИК', 0, 1, '#ffe08a'], ['СНЕЖКИ', -1, 1, '#dff0ff'], ['МАШИНЫ', -1, 0, '#ffd24a'], ['МОНСТРЫ', -1, -1, '#b8ff9a']];
+const WAYS = [['ПЕЧЕНЬКИ', 0, -1, '#ffd9a0'], ['ПАРКУР', 1, -1, '#8fe0ff'], ['ИГРУШКИ И ТИР', 1, 0, '#ff9a8a'], ['БАТУТЫ', 1, 1, '#ffa8e0'], ['ДОМИК', 0, 1, '#ffe08a'], ['СНЕЖКИ', -1, 1, '#dff0ff'], ['МАШИНЫ', -1, 0, '#ffd24a'], ['ЛАБИРИНТ', -1, -1, '#b8ff9a']];
 
 export function yard(scene, mats) {
   let seed = 4242; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
@@ -24,7 +26,7 @@ export function yard(scene, mats) {
   const cook = (x, y, z) => cookies.push(V(X + x, y + .03, z)), au = (x, y, z) => gold.push(V(X + x, y, z)), plateOf = (x, y, z, n, r = .3) => { for (let i = 0; i < n; i++) cook(x + Math.cos(i / n * 2 * PI) * r, y, z + Math.sin(i / n * 2 * PI) * r); };
 
   /* ---------- the ground, the road, the mountains around ---------- */
-  sec(B => { B.geo('moss', new T.PlaneGeometry(300, 300, 50, 50).rotateX(-PI / 2), new T.Matrix4().makeTranslation(X, 0, 0), '#9fb8a4', 4); for (const m of [B]) for (let i = 0; i < 44; i++) { const a = i / 44 * 2 * PI, q = rr(112, 134), h = rr(20, 46); m.geo('stone', new T.ConeGeometry(h * .62, h, 7, 3), new T.Matrix4().makeRotationY(rnd() * 6).setPosition(X + Math.cos(a) * q, h / 2 - 2, Math.sin(a) * q), i % 2 ? '#7f8ba0' : '#8f9ab0', 6); } });
+  sec(B => { B.geo('moss', new T.PlaneGeometry(300, 300, 50, 50).rotateX(-PI / 2), new T.Matrix4().makeTranslation(X, 0, 0), '#9fb8a4', 4); for (const m of [B]) for (let i = 0; i < 44; i++) { const a = i / 44 * 2 * PI, q = rr(112, 134), h = rr(20, 46); const ry = rnd() * 6, at = (y, k) => new T.Matrix4().makeRotationY(ry).setPosition(X + Math.cos(a) * q, y, Math.sin(a) * q); m.geo('plain', new T.ConeGeometry(h * .62, h, 7), at(h / 2 - 2), i % 2 ? '#8794ab' : '#97a3ba'); /* a cap of snow */ m.geo('plain', new T.ConeGeometry(h * .31, h * .48, 7), at(h * .76 - 1.7), '#f4f8ff'); } });
   sec(B => {
     for (const s of [-1, 1]) { flat(B, 'stone', s * ROAD, 0, 8, ROAD * 2 + 8, .05, '#5b626c'); flat(B, 'stone', 0, s * ROAD, ROAD * 2 - 8, 8, .05, '#5b626c'); } for (let i = -8; i <= 8; i++) for (const s of [-1, 1]) { flat(B, 'plain', s * ROAD, i * 8, .25, 3, .09, '#f2d25a'); if (Math.abs(i) < 8) flat(B, 'plain', i * 8, s * ROAD, 3, .25, .09, '#f2d25a'); }
     for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) flat(B, 'plain', -ROAD - 3.5 + i, -.5 + j, 1, 1, .11, (i + j) % 2 ? '#ffffff' : '#1a1a1c');
@@ -81,12 +83,11 @@ export function yard(scene, mats) {
   }, .7);
   const cab = solid.box(V(X + lift.x, lift.y0, lift.z), V(1.2, .1, 1.2), null), cabM = moving([[BX, '#d8a63a', 0, 0, 0, 2.4, .2, 2.4], [BX, '#8a5a1c', 0, .11, 0, 2.1, .02, 2.1], ...[-1, 1].map(s => [BX, '#5a4014', s * 1.15, .6, 0, .08, 1, 2.3])]); sg('ЛИФТ', lift.x, 2.7, lift.z - 1.4, PI, 1.8, '#8fe0ff'); sg('ЛИФТ', lift.x, 2.7, lift.z - 1.35, 0, 1.8, '#8fe0ff');
 
-  /* ---------- weapons and targets ---------- */
-  const GUNS = ['gun', 'ice', 'bat', 'nade', 'trap', 'hook', 'balloon', 'spring', 'soda', 'horn', 'snow', 'kit'];
+  /* ---------- toys and targets for snowballs ---------- */
   sec((B, bx, P) => {
-    flat(B, 'wood', 47, 0, 22, 17, .08, '#b98a5c'); for (const s of [-1, 1]) { for (const x of [37, 42.5, 48, 53.5]) bx('wood', x, 1.9, s * 8, .35, 3.8, .35, '#6b4a30'); bx('wood', 45.2, 1.4, s * 8.2, 17, 2.8, .16, '#8a6242'); bx('cloth', 45.2, 3.9, s * 6, 18, .16, 5, s < 0 ? '#b8332e' : '#2f5d8a'); } GUNS.forEach((k, i) => { const s = i % 2 ? 1 : -1, x = 38.4 + (i >> 1) * 2.9, z = s * 6.6; bx('wood', x, .5, z, 1.3, 1, .9, '#7a5638'); bx('cloth', x, 1.02, z, 1.2, .05, .8, '#2b2320', { ghost: true }); racks.push({ k, p: V(X + x, 1.32, z), b: V(X + x, .72, z - s * .47), q: qy(s < 0 ? 0 : PI).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -.15)), s, t: V(X + x, 1.9, s * 8.08) }); });
+    flat(B, 'wood', 47, 0, 22, 17, .08, '#b98a5c'); for (const s of [-1, 1]) { for (const x of [37, 42.5, 48, 53.5]) bx('wood', x, 1.9, s * 8, .35, 3.8, .35, '#6b4a30'); bx('wood', 45.2, 1.4, s * 8.2, 17, 2.8, .16, '#8a6242'); bx('cloth', 45.2, 3.9, s * 6, 18, .16, 5, s < 0 ? '#b8332e' : '#2f5d8a'); } TOYS.forEach((k, i) => { const s = i % 2 ? 1 : -1, x = 39.8 + (i >> 1) * 5.6, z = s * 6.6; bx('wood', x, .5, z, 1.3, 1, .9, '#7a5638'); bx('cloth', x, 1.02, z, 1.2, .05, .8, '#2b2320', { ghost: true }); racks.push({ k, p: V(X + x, 1.32, z), b: V(X + x, .72, z - s * .47), q: qy(s < 0 ? 0 : PI).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -.15)), s, t: V(X + x, 1.9, s * 8.08) }); });
     bx('wood', 57, .14, 0, .3, .28, 15, '#8a6242'); bx('wood', 57, .3, 0, .6, .08, 15, '#6b4a30'); bx('stone', 66.4, 2.2, 0, .8, 4.4, 24, '#7a7f8c'); for (const s of [-1, 1]) bx('stone', 62, 1.6, s * 11.6, 9, 3.2, .7, '#7a7f8c'); for (const [x, z, y] of [[60, -7, 1.1], [60, 6, 1.1], [62, -2.5, 1.5], [62.5, 3, 2.1], [64.5, -8, 2.4], [64.5, 0, 1.2], [64.5, 8, 2.6], [65.2, 4.6, 3.6]]) { B.cap('metal', V(X + x, 0, z), V(X + x, y, z), .05, { color: '#3a3d42' }); const m = moving([[CY, '#f4f0e6', 0, 0, 0, .5, .06, .5, 0, 0, PI / 2], [CY, '#d8322a', -.01, 0, 0, .36, .07, .36, 0, 0, PI / 2], [CY, '#f4f0e6', -.02, 0, 0, .22, .08, .22, 0, 0, PI / 2], [CY, '#ffd24a', -.03, 0, 0, .1, .09, .1, 0, 0, PI / 2]]); m.position.set(X + x, y + .4, z); targets.push({ m, k: 1, t: 0 }); } au(66.4, 5, 10); for (const s of [-1, 1]) P(46, 55, 0, s * 6.5); P(28, 54, 0, 3); plateOf(54, .76, 3, 6, .32);
-  }, .6); sg('ОРУЖИЕ: НАЖМИ КНОПКУ И БЕРИ', 36.9, 4.6, 0, -PI / 2, 7, '#ff9a8a'); sg('ТИР', 65.9, 4.9, 0, -PI / 2, 4, '#ff9a8a');
+  }, .6); sg('ИГРУШКИ: НАЖМИ КНОПКУ И БЕРИ', 36.9, 4.6, 0, -PI / 2, 7, '#ff9a8a'); sg('ТИР: КИДАЙ СНЕЖКИ', 65.9, 4.9, 0, -PI / 2, 4, '#ff9a8a');
 
   /* ---------- trampolines and the carousel ---------- */
   const car = { x: 55, z: 57, r: 4.6, da: 0 }; let carM;
@@ -103,12 +104,12 @@ export function yard(scene, mats) {
     const hill = (x, z, w, h, l) => { bx('stone', x, h / 2, z, w, h, w, '#98a0ac'); const a = Math.atan2(h, l), t = Math.hypot(h, l); for (let i = 0; i < 4; i++) B.box('stone', V(0, h / 2 - .12, w / 2 + l / 2).applyQuaternion(qy(i * PI / 2)).add(V(X + x, 0, z)), V(w, .26, t + .1), { rot: qy(i * PI / 2).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), a)), r: 0, color: '#a8b0bc' }); }; hill(-56, 22, 5, 1.8, 5.5); hill(-57, -22, 4.4, 2.4, 6.4); plateOf(-57, 2.42, -22, 6, .8); for (const s of [-1, 1]) bx('stone', -38, 1.5, 22 + s * 2.6, 8, 3, .4, '#8a8f9a'); bx('stone', -38, 3.1, 22, 8, .3, 5.6, '#9aa0ac'); au(-38, .8, 22); for (let i = 0; i < 7; i++) B.geo('plain', new T.ConeGeometry(.22, .7, 10), new T.Matrix4().makeTranslation(X - 34 - i * 4, .35, -15 - (i % 2) * 2), i % 2 ? '#ff7a2a' : '#ffffff');
   }, .5); sg('ГАРАЖ', -38.2, 4.5, 0, PI / 2, 5, '#ffd24a');
 
-  /* ---------- the maze of the monsters ---------- */
+  /* ---------- the maze ---------- */
   sec((B, bx, P) => {
     const n = 7, W = 3.7, cx = -52, cz = -52, at = i => (i - n / 2) * W, open = new Set(), key = (i, j, d) => i + ',' + j + ',' + d, seen = new Set(['3,3']), st = [[3, 3]]; while (st.length) { const [i, j] = st.at(-1), go = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !seen.has(a + ',' + b)); if (!go.length) { st.pop(); continue; } const [a, b] = go[Math.floor(rnd() * go.length)]; seen.add(a + ',' + b); open.add(a !== i ? key(Math.min(a, i), j, 0) : key(i, Math.min(b, j), 1)); st.push([a, b]); }
     const wall = (x, z, w, d) => bx('leaf', cx + x, 1.4, cz + z, w, 2.8, d, '#4f8a5c', { tile: 1.6 }); flat(B, 'moss', cx, cz, n * W + 3, n * W + 3, .06, '#6f7f6a'); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = at(i) + W / 2, z = at(j) + W / 2; if (i < n - 1 && !open.has(key(i, j, 0)) && rnd() > .22) wall(x + W / 2, z, .5, W + .5); if (j < n - 1 && !open.has(key(i, j, 1)) && rnd() > .22) wall(x, z + W / 2, W + .5, .5); if ((i * 3 + j) % 9 === 4) cook(cx + x, 0, cz + z); }
     const Q = n * W / 2; wall(-Q, 0, .5, n * W + .5); wall(0, -Q, n * W + .5, .5); wall(-W / 2, Q, (n - 1) * W + .5, .5); wall(Q, -W / 2, .5, (n - 1) * W + .5); for (const [x, z] of [[0, 0], [-Q + W / 2, -Q + W / 2]]) au(cx + x, .8, cz + z); P(28, cx + 1, 0, cz); for (const [i, j] of [[1, 5], [5, 1], [2, 2]]) P(46, cx + at(i) + W / 2 + .9, 0, cz + at(j) + W / 2 + .9); for (const s of [-1, 1]) { P(42, -36.5 + s * 2.8, 0, -36.5 - s * 2.8); B.cap('bark', V(X - 34 + s * 9, 0, -34 - s * 9), V(X - 34 + s * 9.6, 5, -34.6 - s * 9), .3, { r1: .16, color: '#4d4350' }); } au(-24.5, 5.8, -43.5);
-  }, .55); sg('ЛАБИРИНТ МОНСТРОВ', -36.4, 4.9, -36.4, PI / 4, 6.4, '#b8ff9a'); 
+  }, .55); sg('ЛАБИРИНТ', -36.4, 4.9, -36.4, PI / 4, 6.4, '#b8ff9a'); 
 
   /* ---------- snow forts ---------- */
   sec((B, bx, P) => {
@@ -130,7 +131,7 @@ export function yard(scene, mats) {
   const any = () => { for (; ;) { const x = rr(-62, 62), z = rr(-62, 62); if (Math.hypot(x, z) > 12) return [X + x, z]; } }, spots = []; for (let i = 0; i < 900 && spots.length < 24; i++) { const [x, z] = any(); if (free(x, z, .7) && spots.every(p => Math.hypot(p.x - x, p.z - z) > 14)) spots.push(V(x, 0, z)); }
   const turn = V(), dl = V(); let was = null, tt = 0;
   return {
-    id: YARD, quiet: true, name: 'Тихое лобби', g, X, size: [E, E], floors: 2.6, top: 42, snow: 2, mood: { fog: ['#b4d2ee', 46, 210], sky: '#ffffff', gnd: '#a7b2c2', k: 2.9, moon: 2.3, snow: 1 }, exit: V(X, 0, 0), ry: 0, gates, cookies, cookG, gold, pads, targets, racks, ways, door: Object.assign(V(X, .7, 30.5), { ry: 0 }),
+    id: YARD, quiet: true, name: 'Тихое лобби', g, X, size: [E, E], floors: 2.6, top: 42, snow: 2, mood: { fog: ['#b4d2ee', 46, 210], sky: '#ffffff', gnd: '#a7b2c2', k: 2.9, moon: 2.3, snow: 1 }, exit: V(X, 0, 0), ry: 0, gates, cookies, cookG, gold, pads, targets, racks, ways, /* the maze is walked, not climbed over */ maze: p => p.y > 3.1 && Math.abs(p.x - X + 52) < 13.4 && Math.abs(p.z + 52) < 13.4 && Object.assign(V(X - 35, .7, -35), { ry: PI / 4 }), door: Object.assign(V(X, .7, 30.5), { ry: 0 }),
     start: [...Array(12)].map((_, i) => Object.assign(V(X + (i % 6 - 2.5) * 2, .7, 12.6 + (i > 5 ? 2.4 : 0)), { ry: 0 })), far: [V(X, 1.6, -20), V(X - 30, 1.6, -30), V(X + 30, 1.6, 0)], lights: [], spots, by: [V(X + 6, 0, 13), V(X - 6, 0, 13)], clamp: p => { p.x = cl(p.x, X - E + .4, X + E - .4); p.z = cl(p.z, -E + .4, E - .4); },
     step() { const t = clock(), a = t * .4 % (2 * PI), da = was === null ? 0 : Math.atan2(Math.sin(a - was), Math.cos(a - was)); was = a; car.da = Math.abs(da) < .3 ? da : 0; carM.rotation.y = -a; const u = t % 26, k = T.MathUtils.smoothstep(u < 13 ? u - 3 : 23 - u, 0, 7), y = lift.y0 + (lift.y1 - lift.y0) * k; dl.set(0, y - cab.c.y, 0); if (Math.abs(dl.y) > .6) dl.y = 0; cab.c.y = y; cabM.position.copy(cab.c); const dt = Math.min(.1, t - tt); tt = t; for (const q of targets) { if (q.t > 0 && (q.t -= dt) <= 0) q.t = 0; q.k += ((q.t ? 0 : 1) - q.k) * Math.min(1, dt * 9); q.m.rotation.z = (1 - q.k) * 1.5; } },
     carry(p, eye, out) { const x = p.x - X - car.x, z = p.z - car.z, f = p.y - eye; if (Math.hypot(x, z) < car.r && Math.abs(f - .24) < .16) { const c = Math.cos(car.da), s = Math.sin(car.da); return out.set(x * c - z * s - x, 0, x * s + z * c - z); } if (Math.abs(p.x - X - lift.x) < 1.25 && Math.abs(p.z - lift.z) < 1.25 && Math.abs(f - cab.c.y - .1) < .35) return out.copy(dl); return null; },
