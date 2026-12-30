@@ -54,7 +54,7 @@ class Mouth {
 }
 
 // the head is small for the shoulders; everything on it shrinks with it
-export const HS = .74;
+export const HS = .6;
 export class Creature {
   constructor() {
     GH = GH || skin(headF, [-.3, -.26, -.3], [.3, .3, .28], .019); GB = GB || skin(bodyF, [-.36, -.29, -.24], [.36, .27, .3], .02);
@@ -86,7 +86,7 @@ export class Creature {
     this.lean.lerp(V(T.MathUtils.clamp(p.vel.z * .08, -.68, .68), 0, T.MathUtils.clamp(-p.vel.x * .08, -.68, .68)), 1 - Math.exp(-dt * 6));
     // the shoulders go with the hands: the one in front pulls its shoulder forward, the one on the ground carries the weight; a landing squeezes the body
     { const s0 = Math.sin(this.by), c0 = Math.cos(this.by), [a, b] = p.hands, go = Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 3), f = h => -(h.p.x - p.head.x) * s0 - (h.p.z - p.head.z) * c0, on = a.lost || b.lost ? 0 : go, e = 1 - Math.exp(-dt * 14); this.tw = (this.tw || 0) + (T.MathUtils.clamp((f(b) - f(a)) * .42, -.42, .42) * on - (this.tw || 0)) * e; this.ro = (this.ro || 0) + (T.MathUtils.clamp((b.p.y - a.p.y) * .5, -.2, .2) * on - (this.ro || 0)) * e; const j = p.vel.y - (this.vy ?? p.vel.y); this.vy = p.vel.y; if (j > 2) this.sq = Math.min(.17, j * .026); this.sq = (this.sq || 0) * Math.exp(-dt * 9); }
-    B.quaternion.setFromEuler(new T.Euler(this.lean.x, 0, this.lean.z)).multiply(this.bq.setFromAxisAngle(V(0, 1, 0), this.by + this.tw)).multiply(this.bq.setFromAxisAngle(V(0, 0, 1), this.ro)); B.position.set(0, -.27, .035).applyQuaternion(B.quaternion).add(p.head); this.bm.scale.set(1 + this.sq * .5, 1 + Math.sin(t * 2.2) * .015 - this.sq, 1 + this.sq * .5);
+    B.quaternion.setFromEuler(new T.Euler(this.lean.x, 0, this.lean.z)).multiply(this.bq.setFromAxisAngle(V(0, 1, 0), this.by + this.tw)).multiply(this.bq.setFromAxisAngle(V(0, 0, 1), this.ro)); B.position.set(0, -.235, .035).applyQuaternion(B.quaternion).add(p.head); this.bm.scale.set(1 + this.sq * .5, 1 + Math.sin(t * 2.2) * .015 - this.sq, 1 + this.sq * .5);
     this.gills.forEach((g, i) => g.rotation.set(0, (i ? -1 : 1) * (.35 + Math.sin(t * 3 + i) * .1 + this.open * .3 - tk * .2), Math.sin(t * 2 + i * 2) * .06));
     this.blink -= dt; if (this.blink < 0) this.blink = 2 + Math.random() * 3; const bl = this.blink < .14 ? 1 : 0; for (const g of this.eyes) { g.lid.rotation.x = bl ? -.45 : T.MathUtils.lerp(.1, 1.15, this.open); g.low.rotation.x = PI + (bl ? .35 : T.MathUtils.lerp(-.55, -1.15, this.open)); g.scale.setScalar(.66); }
     this.mouth.step(dt, tk, p.scared || 0); this.hm.scale.set(1 - this.mouth.h * .02, 1 + this.mouth.h * .035, 1);
