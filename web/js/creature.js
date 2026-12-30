@@ -16,7 +16,7 @@ export const COSTUMES = [['Мясник', 130, { color: 8, pattern: 1, hat: 0, f
 // a gorilla's head on a lipun: a high skull, a heavy brow, a wide muzzle with a flat nose
 const headF = (x, y, z) => { let d = ell(x, y, z, 0, .015, .015, .205, .19, .195); d = smin(d, ell(x, y, z, 0, .16, .03, .1, .085, .13), .07); d = smin(d, ell(x, y, z, 0, -.092, -.112, .14, .09, .125), .05); d = smin(d, ell(x, y, z, 0, -.02, -.185, .066, .032, .045), .028); for (const s of [-1, 1]) { d = smin(d, ell(x, y, z, s * .085, .112, -.15, .092, .034, .055), .045); d = smin(d, ell(x, y, z, s * .135, -.06, -.04, .08, .085, .1), .06); } return d; };
 // built like a gorilla and sewn like a toy: a wide chest, big shoulders, a round bottom without legs and a pompon behind
-const bodyF = (x, y, z) => { let d = ell(x, y, z, 0, .06, .012, .175, .125, .142); d = smin(d, ell(x, y, z, 0, -.1, .005, .158, .135, .158), .09); d = smin(d, ell(x, y, z, 0, .12, .06, .15, .085, .09), .07); for (const s of [-1, 1]) { d = smin(d, ell(x, y, z, s * .232, .105, .012, .11, .11, .105), .09); d = smin(d, ell(x, y, z, s * .085, .055, -.075, .085, .065, .07), .05); } return smin(d, Math.hypot(x, y + .13, z - .19) - .058, .03); };
+const bodyF = (x, y, z) => { let d = ell(x, y, z, 0, .07, .012, .142, .115, .1); d = smin(d, ell(x, y, z, 0, -.085, .008, .118, .135, .088), .08); d = smin(d, ell(x, y, z, 0, .14, .04, .1, .07, .07), .06); for (const s of [-1, 1]) { d = smin(d, ell(x, y, z, s * .178, .112, .012, .076, .076, .074), .07); d = smin(d, ell(x, y, z, s * .066, .07, -.062, .066, .05, .046), .035); } return d; };
 // how far in front (or at the side) the surface is, for the seams
 const bodyZ = (x, y, sg = -1) => { let z = sg * .4; for (let i = 0; i < 60; i++) { const d = bodyF(x, y, z); if (d < .0008) break; z -= sg * Math.max(.0008, d * .7); } return z; }, STITCH = '#4a3a48';
 const seams = () => { const L = []; for (let i = 0; i < 9; i++) { const y = -.17 + i * .036, z = bodyZ(0, y) - .002; L.push([BX, STITCH, 0, y, z, .036, .0065, .008, 0, 0, i % 2 ? .24 : -.24], [BX, STITCH, 0, y + .018, bodyZ(0, y + .018) - .001, .005, .034, .006]); }
@@ -53,6 +53,8 @@ class Mouth {
   }
 }
 
+// the head is small for the shoulders; everything on it shrinks with it
+export const HS = .74;
 export class Creature {
   constructor() {
     GH = GH || skin(headF, [-.3, -.26, -.3], [.3, .3, .28], .019); GB = GB || skin(bodyF, [-.36, -.29, -.24], [.36, .27, .3], .02);
@@ -84,12 +86,12 @@ export class Creature {
     this.lean.lerp(V(T.MathUtils.clamp(p.vel.z * .08, -.68, .68), 0, T.MathUtils.clamp(-p.vel.x * .08, -.68, .68)), 1 - Math.exp(-dt * 6));
     // the shoulders go with the hands: the one in front pulls its shoulder forward, the one on the ground carries the weight; a landing squeezes the body
     { const s0 = Math.sin(this.by), c0 = Math.cos(this.by), [a, b] = p.hands, go = Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 3), f = h => -(h.p.x - p.head.x) * s0 - (h.p.z - p.head.z) * c0, on = a.lost || b.lost ? 0 : go, e = 1 - Math.exp(-dt * 14); this.tw = (this.tw || 0) + (T.MathUtils.clamp((f(b) - f(a)) * .42, -.42, .42) * on - (this.tw || 0)) * e; this.ro = (this.ro || 0) + (T.MathUtils.clamp((b.p.y - a.p.y) * .5, -.2, .2) * on - (this.ro || 0)) * e; const j = p.vel.y - (this.vy ?? p.vel.y); this.vy = p.vel.y; if (j > 2) this.sq = Math.min(.17, j * .026); this.sq = (this.sq || 0) * Math.exp(-dt * 9); }
-    B.quaternion.setFromEuler(new T.Euler(this.lean.x, 0, this.lean.z)).multiply(this.bq.setFromAxisAngle(V(0, 1, 0), this.by + this.tw)).multiply(this.bq.setFromAxisAngle(V(0, 0, 1), this.ro)); B.position.set(0, -.31, .03).applyQuaternion(B.quaternion).add(p.head); this.bm.scale.set(1 + this.sq * .5, 1 + Math.sin(t * 2.2) * .015 - this.sq, 1 + this.sq * .5);
+    B.quaternion.setFromEuler(new T.Euler(this.lean.x, 0, this.lean.z)).multiply(this.bq.setFromAxisAngle(V(0, 1, 0), this.by + this.tw)).multiply(this.bq.setFromAxisAngle(V(0, 0, 1), this.ro)); B.position.set(0, -.27, .035).applyQuaternion(B.quaternion).add(p.head); this.bm.scale.set(1 + this.sq * .5, 1 + Math.sin(t * 2.2) * .015 - this.sq, 1 + this.sq * .5);
     this.gills.forEach((g, i) => g.rotation.set(0, (i ? -1 : 1) * (.35 + Math.sin(t * 3 + i) * .1 + this.open * .3 - tk * .2), Math.sin(t * 2 + i * 2) * .06));
     this.blink -= dt; if (this.blink < 0) this.blink = 2 + Math.random() * 3; const bl = this.blink < .14 ? 1 : 0; for (const g of this.eyes) { g.lid.rotation.x = bl ? -.45 : T.MathUtils.lerp(.1, 1.15, this.open); g.low.rotation.x = PI + (bl ? .35 : T.MathUtils.lerp(-.55, -1.15, this.open)); g.scale.setScalar(.66); }
     this.mouth.step(dt, tk, p.scared || 0); this.hm.scale.set(1 - this.mouth.h * .02, 1 + this.mouth.h * .035, 1);
-    for (const x of [this.head]) x.scale.setScalar(p.hide ? .0001 : 1); for (const k of ['neck', 'back']) if (p.hide) this.wear[k].layers.set(3); else this.wear[k].layers.set(0);
+    for (const x of [this.head]) x.scale.setScalar(p.hide ? .0001 : HS); for (const k of ['neck', 'back']) if (p.hide) this.wear[k].layers.set(3); else this.wear[k].layers.set(0);
     this.neck.visible = !!this.headOff; if (this.headOff) this.head.scale.setScalar(.0001);
-    p.hands.forEach((h, i) => { const no = !!h.lost; this.stumps[i].visible = no; this.hands[i].visible = this.arms[i].mesh.visible = !no; if (no) return; const s = i ? 1 : -1, sh = V(s * .215, .1, .01).applyQuaternion(B.quaternion).add(B.position), M = this.hands[i], w = V(0, .012, .085).applyQuaternion(h.q).add(h.p); M.position.copy(h.p); M.quaternion.copy(h.q); [0, 1, 2, 3, 4].forEach(f => { const c = h.curl?.[f] ?? h.curl?.[2] ?? .1; M.morphTargetInfluences[f] += (c - M.morphTargetInfluences[f]) * k; }); const dd = sh.distanceTo(w), b = Math.sqrt(Math.max(.0025, .16 - dd * dd * .25)); this.arms[i].set(sh, sh.clone().add(w).multiplyScalar(.5).addScaledVector(V(s * .55, -.6, .5).applyAxisAngle(V(0, 1, 0), this.by).normalize(), b * .9), w, p.hide ? .058 : .084, .06, .014); });
+    p.hands.forEach((h, i) => { const no = !!h.lost; this.stumps[i].visible = no; this.hands[i].visible = this.arms[i].mesh.visible = !no; if (no) return; const s = i ? 1 : -1, sh = V(s * .18, .108, .01).applyQuaternion(B.quaternion).add(B.position), M = this.hands[i], w = V(0, .012, .085).applyQuaternion(h.q).add(h.p); M.position.copy(h.p); M.quaternion.copy(h.q); [0, 1, 2, 3, 4].forEach(f => { const c = h.curl?.[f] ?? h.curl?.[2] ?? .1; M.morphTargetInfluences[f] += (c - M.morphTargetInfluences[f]) * k; }); const dd = sh.distanceTo(w), b = Math.sqrt(Math.max(.0025, .16 - dd * dd * .25)); this.arms[i].set(sh, sh.clone().add(w).multiplyScalar(.5).addScaledVector(V(s * .55, -.6, .5).applyAxisAngle(V(0, 1, 0), this.by).normalize(), b * .9), w, p.hide ? .052 : .064, .047, .012); });
   }
 }
