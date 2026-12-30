@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { V, push, merge } from './solids.js';
 const B = new T.SphereGeometry(1, 9, 7); export const FLUFF = '#f6efe0', tuft = merge([[B, '#fff', 0, 0, 0, .8], ...[...Array(9)].map((_, i) => { const a = i * 2.4, y = -.5 + i * .125, r = Math.sqrt(1 - y * y) * .62; return [B, '#fff', Math.cos(a) * r, y, Math.sin(a) * r, .42]; })]);
-const ND = 64, NS = 14, M = new T.Matrix4(), Q = new T.Quaternion(), one = V(1, 1, 1), n = V();
+const ND = 90, NS = 44, M = new T.Matrix4(), Q = new T.Quaternion(), one = V(1, 1, 1), n = V();
 export class Gore {
   constructor(scene) {
     this.scene = scene; this.mat = new T.MeshStandardMaterial({ roughness: 1, color: FLUFF, userData: { px: 2.5 } }); this.flat = new T.MeshLambertMaterial({ color: '#e9dfca', transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }); this.im = new T.InstancedMesh(tuft, this.mat, ND); this.st = new T.InstancedMesh(new T.CircleGeometry(1, 14), this.flat, NS); for (const x of [this.im, this.st]) { x.frustumCulled = false; scene.add(x); } this.d = []; this.s = []; this.g = []; this.cap = tuft; this.draw();
@@ -10,6 +10,8 @@ export class Gore {
   burst(p, k, dir = V(0, 1, 0), sp = 1.8) { for (let i = 0; i < k * 1.7; i++) { if (this.d.length >= ND) this.d.shift(); this.d.push({ p: p.clone(), v: V(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(sp * 1.3).addScaledVector(dir, sp * Math.random()), r: .016 + Math.random() * .026, t: 2.6 + Math.random() }); } }
   crumbs(p) { for (let i = 0; i < 6; i++) { if (this.d.length >= ND) this.d.shift(); this.d.push({ p: p.clone(), v: V(Math.random() - .5, Math.random() * .6, Math.random() - .5), r: .006 + Math.random() * .006, t: 1.2, hit: 0 }); } }
   stain(p, nor, r) { if (this.s.length >= NS) this.s.shift(); this.s.push({ p: p.clone(), q: new T.Quaternion().setFromUnitVectors(V(0, 0, 1), nor), r }); }
+  // a lot of stuffing around: on the floor and on the walls near by
+  splat(p, k = 12) { for (let i = 0; i < k; i++) { const d = V(Math.random() - .5, i % 4 ? -.5 - Math.random() * .5 : Math.random() * .4, Math.random() - .5).normalize(), q = p.clone(); for (let j = 0; j < 14; j++) { q.addScaledVector(d, .16); if (push(q, .06, n)) { this.stain(q.addScaledVector(n, -.05), n, .04 + Math.random() * .1); break; } } } }
   lid(x, y, z, sx, sy, sz) { const m = new T.Mesh(this.cap, this.mat); m.position.set(x, y, z); m.scale.set(sx, Math.max(sy, .03), sz); return m; }
   // objs: world-space meshes/groups to copy into one loose piece
   piece(objs, c, v, r, extra) { const G = new T.Group(), inv = M.clone().makeTranslation(-c.x, -c.y, -c.z); for (const o of objs) { if (!o.visible) continue; const k = o.clone(true); if (o.isMesh && o.geometry.attributes.position.usage === T.DynamicDrawUsage) k.geometry = o.geometry.clone(); k.matrixAutoUpdate = false; k.matrix.multiplyMatrices(inv, o.matrixWorld); G.add(k); } if (extra) for (const e of extra) { e.position.sub(c); G.add(e); } G.traverse(o => o.frustumCulled = false); G.position.copy(c); this.scene.add(G); const g = { G, v: v.clone(), w: V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(9), r, t: 14 }; this.g.push(g); return g; }
