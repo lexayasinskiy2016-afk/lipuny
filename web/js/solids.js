@@ -74,9 +74,19 @@ export function merge(parts) {
 // a bendy limb whose vertices are rewritten each frame
 export class Limb {
   constructor(mat, N = 10, M = 9) { this.N = N; this.M = M; const g = this.g = new T.BufferGeometry(), ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array((N + 1) * M * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array((N + 1) * M * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(new Float32Array((N + 1) * M * 3).fill(1), 3)); for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; ix.push(a, b, a + M, b, b + M, a + M); } g.setIndex(ix); this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false; }
+  // The ring of points above turns around the arm when the arm passes the vertical. A pattern must not, so its zero line
+  // is carried from the hanging arm to where it is now by the shortest turn, seen from the body (this.q).
+  stick(p0, pm, p1) {
+    const { N, M } = this, A = this.g.attributes, P = A.rp.array, R = A.rn.array, W = A.normal.array, { d, t, u, w, x, r, q, e } = this.tmp || (this.tmp = { d: V(), t: V(), u: V(), w: V(), x: V(), r: V(), q: new T.Quaternion(), e: V() }); if (this.q) q.copy(this.q); else q.identity(); d.set(0, -.6, -.8).applyQuaternion(q); e.set(1, 0, 0).applyQuaternion(q); let k = 0;
+    for (let i = 0; i <= N; i++) { const s = i / N; t.set(0, 0, 0).addScaledVector(p0, s - 1).addScaledVector(pm, 1 - 2 * s).addScaledVector(p1, s).normalize(); const c = d.dot(t); x.crossVectors(d, t); u.copy(e).multiplyScalar(c).add(r.crossVectors(x, e)).addScaledVector(x, x.dot(e) / Math.max(.02, 1 + c)); w.crossVectors(t, u); const L = Math.hypot(P[k], P[k + 2]);
+      for (let j = 0; j < M; j++, k += 3) { const a = W[k] * u.x + W[k + 1] * u.y + W[k + 2] * u.z, b = W[k] * w.x + W[k + 1] * w.y + W[k + 2] * w.z, l = Math.hypot(a, b) || 1; R[k] = a / l; R[k + 2] = b / l; P[k] = R[k] * L; P[k + 2] = R[k + 2] * L; } }
+    A.rp.needsUpdate = A.rn.needsUpdate = true;
+  }
   set(p0, pm, p1, r0, r1, bulge = 0) {
     const { N, M } = this, P = this.g.attributes.position.array, W = this.g.attributes.normal.array; let k = 0; const t = V(), u = V(), w = V(), c = V(), ref = Math.abs(p1.y - p0.y) > .8 * p0.distanceTo(p1) ? V(1, 0, 0) : V(0, 1, 0);
     for (let i = 0; i <= N; i++) { const s = i / N, e = 1 - s; c.set(0, 0, 0).addScaledVector(p0, e * e).addScaledVector(pm, 2 * e * s).addScaledVector(p1, s * s); t.set(0, 0, 0).addScaledVector(p0, -e).addScaledVector(pm, e - s).addScaledVector(p1, s).normalize(); u.crossVectors(ref, t).normalize(); w.crossVectors(t, u); const r9 = r0 + (r1 - r0) * s + Math.sin(s * Math.PI) * bulge; for (let j = 0; j < M; j++, k += 3) { const r = this.form ? r9 * this.form[i * M + j] : r9; const a = j / M * 6.2832, x = Math.cos(a), y = Math.sin(a); W[k] = u.x * x + w.x * y; W[k + 1] = u.y * x + w.y * y; W[k + 2] = u.z * x + w.z * y; P[k] = c.x + W[k] * r; P[k + 1] = c.y + W[k + 1] * r; P[k + 2] = c.z + W[k + 2] * r; } }
-    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
+    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; if (Limb.glue && this.g.attributes.rp) this.stick(p0, pm, p1);
   }
 }
+// where every point of a limb would be if it hung straight: a pattern drawn there never slides over the skin
+export const limbRest = (l, r, len) => { const { N, M } = l, a = new Float32Array((N + 1) * M * 3), b = new Float32Array(a.length); for (let i = 0, k = 0; i <= N; i++) for (let j = 0; j < M; j++, k += 3) { const q = j / M * 6.2832; a[k] = Math.cos(q) * r; a[k + 1] = i / N * len; a[k + 2] = Math.sin(q) * r; b[k] = Math.cos(q); b[k + 2] = Math.sin(q); } l.g.setAttribute('rp', new T.BufferAttribute(a, 3)); l.g.setAttribute('rn', new T.BufferAttribute(b, 3)); };
