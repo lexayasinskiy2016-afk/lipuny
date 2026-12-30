@@ -5,6 +5,7 @@ import { cv, tx, sign, ZONE, GATE } from './map.js';
 import { Plot, HALF } from './blocks.js';
 import { hut, frost, festive } from './fun.js';
 import { park, hospital, ship } from './lands.js';
+import { yard } from './yard.js';
 let seed = 77; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)], PI = Math.PI, O = { d: 0, n: V(), s: null };
 const free = (x, z, r, y = .6) => { closest(V(x, y, z), r + .1, O, true); return O.d >= r; };
 // n spots on the free floor, as far from each other as they fit
@@ -66,6 +67,7 @@ export function buildArenas(scene, map) {
     const start = scatter(8, 3, .5, a.near, () => .7), out = [a.exit], far = scatter(5, 5, .95, a.far, () => 1.6, start.slice(0, 1)); let lights = scatter(12, 9, .5, a.any, () => rr(.8, 1.3), [...out, start[0]]); if (a.plat) lights = lights.map((l, k) => k % (i > 3 ? 2 : 4) === 0 && a.plat[k] ? a.plat[k].clone().add(V(0, 1.1, 0)) : l);
     list.push(Object.assign(a, { id: i + 1, name: NAMES[i + 1], g, mood: MOOD[i + 1], start, far, lights, spots: scatter(16, 8, .6, a.any, () => 0, out), by: scatter(2, 5, .6, a.near, () => 0, []) })); });
   { const X = 150 + PLOT * 150, plot = new Plot(scene, mats, X); plot.g.visible = false; list.push({ id: PLOT, name: 'Карта', g: plot.g, plot, mood: { fog: ['#a9cdea', 34, 120], sky: '#ffffff', gnd: '#8f9c86', k: 3.1, moon: 2.2 }, start: [V(X, .7, 0)], far: [V(X, 1.6, -8)], lights: [], spots: [], by: [], exit: V(X, 0, 0), ry: 0, top: 29, clamp: p => { p.x = T.MathUtils.clamp(p.x, X - HALF + .3, X + HALF - .3); p.z = T.MathUtils.clamp(p.z, -HALF + .3, HALF - .3); } }); }
+  list.push(yard(scene, mats)); // the quiet lobby outdoors
   // the forest has its own holiday
   { const a = list[0], any = () => { const b = rnd() * 6.283, q = Math.sqrt(rnd()) * (ZONE.r - 5); return [Math.cos(b) * q, Math.min(-33, Math.sin(b) * q + ZONE.z)]; }; a.huts = map.huts; festive(map.base, mats, (n, gap, r) => scatter(n, gap, r, any, () => 0, [...a.lights, ...a.spots, ...a.by, ...a.start]), {}); }
   list.mats = mats; return list;

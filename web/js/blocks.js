@@ -64,7 +64,7 @@ export const scaleOf = (d, s) => d.b || d.z ? SIZES[s][1] : 1;
 // what the part covers after it is turned and scaled: [half x, height, half z]
 export const extent = (d, r, s) => { const k = scaleOf(d, s), a = r * PI / 4, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a)), [w, h, l] = d.e; return [(w * c + l * n) * k / 2, h * k, (w * n + l * c) * k / 2]; };
 
-function put(B, X, o, edit) { // one part into the builder
+export function put(B, X, o, edit) { // one part into the builder
   const d = PART.get(o[0]), k = scaleOf(d, o[5]), a = o[4] * PI / 4, q = new T.Quaternion().setFromAxisAngle(Y, a), org = V(X + o[1] / 4, o[2] / 4, o[3] / 4), at = (x, y, z) => V(x, y, z).multiplyScalar(k).applyQuaternion(q).add(org), rot = e => e.rx || e.rz ? q.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(e.rx || 0, 0, e.rz || 0))) : q;
   const P = {
     box: (m, x, y, z, w, h, l, color, e = {}) => B.box(m, at(x, y, z), V(w * k, h * k, l * k), { ...e, r: e.r === 0 ? 0 : (e.r ?? .02) * k, rot: rot(e), color }),
