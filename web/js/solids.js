@@ -90,3 +90,6 @@ export class Limb {
 }
 // where every point of a limb would be if it hung straight: a pattern drawn there never slides over the skin
 export const limbRest = (l, r, len) => { const { N, M } = l, a = new Float32Array((N + 1) * M * 3), b = new Float32Array(a.length); for (let i = 0, k = 0; i <= N; i++) for (let j = 0; j < M; j++, k += 3) { const q = j / M * 6.2832; a[k] = Math.cos(q) * r; a[k + 1] = i / N * len; a[k + 2] = Math.sin(q) * r; b[k] = Math.cos(q); b[k + 2] = Math.sin(q); } l.g.setAttribute('rp', new T.BufferAttribute(a, 3)); l.g.setAttribute('rn', new T.BufferAttribute(b, 3)); };
+
+// a headset player hangs on the hands: hands behind lean the body forward, hands high in front let it swing under, hands to one side tilt it. L: arm length
+export const hangOf = (head, yaw, hands, L) => { let f = 0, r = 0, u = 0, n = 0; const s = Math.sin(yaw), c = Math.cos(yaw); for (const h of hands) if (!h.lost) { const x = head.x - h.p.x, z = head.z - h.p.z; f += -(x * s + z * c); r += x * c - z * s; u += h.p.y - head.y; n++; } if (!n) return [0, 0]; f /= n * L; r /= n * L; u /= n * L; const k = T.MathUtils.smoothstep; return [k(f, .08, .75) * 1.15 - k(u, .1, .7) * k(-f, 0, .5) * .4, T.MathUtils.clamp(r * .7, -.5, .5) * k(Math.abs(r), .1, .4)]; };

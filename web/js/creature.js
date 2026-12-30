@@ -1,6 +1,6 @@
 // The player's creature, "Липун": round, sleepy, with feather gills, a tail and sticky hands. Forward is -Z, origin is the middle of the head.
 import * as T from 'three';
-import { V, smin, ell, skin, merge, Limb, limbRest } from './solids.js';
+import { V, smin, ell, skin, merge, Limb, limbRest, hangOf } from './solids.js';
 import { tuft, FLUFF } from './gore.js';
 import { WEAR, wearOf, setEnv, setFace } from './wear.js';
 export { WEAR, setEnv };
@@ -55,6 +55,8 @@ class Mouth {
 
 // the head is small for the shoulders; everything on it shrinks with it
 export const HS = .6;
+// 0: the hand is in front, 1: far behind the back
+export const back = (head, yaw, w, L) => T.MathUtils.smoothstep((w.x - head.x) * Math.sin(yaw) + (w.z - head.z) * Math.cos(yaw), 0, L);
 // the clothes were cut for a round lipun: how each fits a gorilla [size x3, move x3]
 const FIT = { neck: [.86, 1, .8, 0, 0, 0], neck1: [.9, 1, .9, 0, 0, 0], neck5: [.92, 1, .88, 0, 0, 0], neck6: [.8, 1, .68, 0, 0, 0], back: [1, 1, 1, 0, 0, -.035], hat9: [1, 1, 1, 0, .05, 0], hat12: [1.06, 1.08, 1.2, 0, .015, -.008], face6: [1.04, 1.04, 1, 0, -.01, -.045] };
 export class Creature {
@@ -72,7 +74,7 @@ export class Creature {
     this.wear = {}; for (const k of ['hat', 'face', 'neck', 'back']) { this.wear[k] = add(new T.BufferGeometry(), M, k === 'hat' || k === 'face' ? this.head : this.body); this.wear[k].visible = false; }
     this.fur = add(col(merge(skirt())), M, this.body); this.fur.visible = false;
     this.stumpM = new T.MeshStandardMaterial({ roughness: 1, color: FLUFF, userData: { px: 2.5 } }); const cap = (x, y, z, a, b, c) => { const m = add(tuft, this.stumpM, this.body); m.position.set(x, y, z); m.scale.set(a, b, c); m.visible = false; return m; }; this.stumps = [cap(-.245, .1, .01, .04, .062, .062), cap(.245, .1, .01, .04, .062, .062)]; this.neck = cap(0, .19, .03, .1, .035, .09);
-    this.t = Math.random() * 9; this.open = 0; this.talk = 0; this.blink = 2; this.by = 0; this.lean = V(); this.bq = new T.Quaternion();
+    this.holes = []; this.t = Math.random() * 9; this.open = 0; this.talk = 0; this.blink = 2; this.by = 0; this.lean = V(); this.bq = new T.Quaternion();
   }
   dress(o) {
     this.o = o; const [, base, belly, gill] = COLORS[o.color], A = new T.Color(base), Bc = new T.Color(belly), G = new T.Color(gill), c = new T.Color(); this.gm.color.set(gill); this.lm.color.set(base).multiplyScalar(.45).lerp(new T.Color('#5a4a48'), .5); { const m = A.clone().multiplyScalar(.5).lerp(new T.Color('#8a6a68'), .6); this.mouth.paint(m, m.clone().lerp(new T.Color('#c08a88'), .4)); }
@@ -81,19 +83,23 @@ export class Creature {
     for (const h of this.hands) h.material.color.copy(A).lerp(o.pattern === 3 ? G : A, .85);
     for (const k in this.wear) { const it = WEAR[k][o[k]], w = this.wear[k]; w.visible = it.length > 1; if (it.length > 1) { const x = wearOf(it); w.geometry = x.g; w.material = x.M; const f = FIT[k + o[k]] || FIT[k] || [1, 1, 1, 0, 0, 0]; w.scale.set(f[0], f[1], f[2]); w.position.set(f[3], f[4], f[5]); } }
   }
+  // a needle leaves a hole with fluff sticking out. at: from the middle of the head
+  hole(at) { const p = V(...at).add(this.head.position), G = at[1] > -.12 ? this.head : this.body, o = this.holes.find(x => x.t < 0) || (this.holes.length < 6 ? null : this.holes[0]), x = o || { m: new T.Mesh(tuft, this.stumpM) }; if (!o) this.holes.push(x); this.root.updateMatrixWorld(true); G.add(x.m); x.m.position.copy(G.worldToLocal(p)); x.m.scale.setScalar(.042 / (G === this.head ? HS : 1)); x.m.visible = true; x.t = 14; }
   // p: { dt, head:V, q:Quaternion, vel:V, hands:[{p,q,curl[4]},...], talk 0..1, hide:bool, scared 0..1 }
   pose(p) {
     const { dt } = p, t = this.t += dt, k = 1 - Math.exp(-dt * 16), H = this.head, B = this.body; this.talk += ((p.talk || 0) - this.talk) * k; const tk = this.talk, awake = Math.max(T.MathUtils.clamp(tk, 0, 1) * .2, (p.scared || 0) * .5); this.open += (awake - this.open) * (1 - Math.exp(-dt * 12));
     H.position.copy(p.head); H.quaternion.copy(p.q); const e = new T.Euler().setFromQuaternion(p.q, 'YXZ'); let d = Math.atan2(Math.sin(e.y - this.by), Math.cos(e.y - this.by)); this.by += d * (1 - Math.exp(-dt * (Math.abs(d) > .6 ? 10 : 3)));
     this.lean.lerp(V(T.MathUtils.clamp(p.vel.z * .08, -.68, .68), 0, T.MathUtils.clamp(-p.vel.x * .08, -.68, .68)), 1 - Math.exp(-dt * 6));
+    // only in a headset: the body hangs on the hands
+    { const [a, b] = p.xr ? hangOf(p.head, this.by, p.hands, .62) : [0, 0], e = 1 - Math.exp(-dt * 9), c = Math.cos(this.by), s = Math.sin(this.by); this.hx = (this.hx || 0) + (a - (this.hx || 0)) * e; this.hz = (this.hz || 0) + (b - (this.hz || 0)) * e; this.hq = (this.hq || new T.Quaternion()).setFromAxisAngle(V(c, 0, -s), -this.hx).multiply(this.bq.setFromAxisAngle(V(-s, 0, -c), this.hz)); for (const x of this.holes) if ((x.t -= dt) < 0) x.m.visible = false; }
     // the shoulders go with the hands: the one in front pulls its shoulder forward, the one on the ground carries the weight; a landing squeezes the body
     { const s0 = Math.sin(this.by), c0 = Math.cos(this.by), [a, b] = p.hands, go = Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 3), f = h => -(h.p.x - p.head.x) * s0 - (h.p.z - p.head.z) * c0, on = a.lost || b.lost ? 0 : go, e = 1 - Math.exp(-dt * 14); this.tw = (this.tw || 0) + (T.MathUtils.clamp((f(b) - f(a)) * .42, -.42, .42) * on - (this.tw || 0)) * e; this.ro = (this.ro || 0) + (T.MathUtils.clamp((b.p.y - a.p.y) * .5, -.2, .2) * on - (this.ro || 0)) * e; const j = p.vel.y - (this.vy ?? p.vel.y); this.vy = p.vel.y; if (j > 2) this.sq = Math.min(.17, j * .026); this.sq = (this.sq || 0) * Math.exp(-dt * 9); }
-    B.quaternion.setFromEuler(new T.Euler(this.lean.x, 0, this.lean.z)).multiply(this.bq.setFromAxisAngle(V(0, 1, 0), this.by + this.tw)).multiply(this.bq.setFromAxisAngle(V(0, 0, 1), this.ro)); B.position.set(0, -.235, .035).applyQuaternion(B.quaternion).add(p.head); this.bm.scale.set(1 + this.sq * .5, 1 + Math.sin(t * 2.2) * .015 - this.sq, 1 + this.sq * .5);
+    B.quaternion.setFromEuler(new T.Euler(this.lean.x, 0, this.lean.z)).multiply(this.bq.setFromAxisAngle(V(0, 1, 0), this.by + this.tw)).multiply(this.bq.setFromAxisAngle(V(0, 0, 1), this.ro)); B.quaternion.premultiply(this.hq); B.position.set(0, -.235, .035).applyQuaternion(B.quaternion).add(p.head); this.bm.scale.set(1 + this.sq * .5, 1 + Math.sin(t * 2.2) * .015 - this.sq, 1 + this.sq * .5);
     this.gills.forEach((g, i) => g.rotation.set(0, (i ? -1 : 1) * (.35 + Math.sin(t * 3 + i) * .1 + this.open * .3 - tk * .2), Math.sin(t * 2 + i * 2) * .06));
     this.blink -= dt; if (this.blink < 0) this.blink = 2 + Math.random() * 3; const bl = this.blink < .14 ? 1 : 0; for (const g of this.eyes) { g.lid.rotation.x = bl ? -.45 : T.MathUtils.lerp(.5, 1.15, this.open); g.low.rotation.x = PI + (bl ? .35 : T.MathUtils.lerp(-.55, -1.15, this.open)); g.scale.setScalar(.52); }
     this.mouth.step(dt, tk, p.scared || 0); this.hm.scale.set(1 - this.mouth.h * .02, 1 + this.mouth.h * .035, 1);
     for (const x of [this.head]) x.scale.setScalar(p.hide ? .0001 : HS); for (const k of ['neck', 'back']) if (p.hide) this.wear[k].layers.set(3); else this.wear[k].layers.set(0);
     this.neck.visible = !!this.headOff; if (this.headOff) this.head.scale.setScalar(.0001);
-    p.hands.forEach((h, i) => { const no = !!h.lost; this.stumps[i].visible = no; this.hands[i].visible = this.arms[i].mesh.visible = !no; if (no) return; const s = i ? 1 : -1, sh = V(s * .18, .108, .01).applyQuaternion(B.quaternion).add(B.position), M = this.hands[i], w = V(0, .012, .085).applyQuaternion(h.q).add(h.p); M.position.copy(h.p); M.quaternion.copy(h.q); [0, 1, 2, 3, 4].forEach(f => { const c = h.curl?.[f] ?? h.curl?.[2] ?? .1; M.morphTargetInfluences[f] += (c - M.morphTargetInfluences[f]) * k; }); const dd = sh.distanceTo(w), b = Math.sqrt(Math.max(.0025, .16 - dd * dd * .25)); this.arms[i].set(sh, sh.clone().add(w).multiplyScalar(.5).addScaledVector(V(s * .55, -.6, .5).applyAxisAngle(V(0, 1, 0), this.by).normalize(), b * .9), w, p.hide ? .052 : .076, .055, .013); });
+    p.hands.forEach((h, i) => { const no = !!h.lost; this.stumps[i].visible = no; this.hands[i].visible = this.arms[i].mesh.visible = !no; if (no) return; const s = i ? 1 : -1, sh = V(s * .18, .108, .01).applyQuaternion(B.quaternion).add(B.position), M = this.hands[i], w = V(0, .012, .085).applyQuaternion(h.q).add(h.p); M.position.copy(h.p); M.quaternion.copy(h.q); [0, 1, 2, 3, 4].forEach(f => { const c = h.curl?.[f] ?? h.curl?.[2] ?? .1; M.morphTargetInfluences[f] += (c - M.morphTargetInfluences[f]) * k; }); const dd = sh.distanceTo(w), b = Math.sqrt(Math.max(.0025, .16 - dd * dd * .25)); this.arms[i].set(sh, sh.clone().add(w).multiplyScalar(.5).addScaledVector(V(s * .55, -.6, .5).lerp(V(s, -.35, -.25), p.xr ? back(p.head, this.by, w, .5) : 0).applyAxisAngle(V(0, 1, 0), this.by).normalize(), b * .9), w, p.hide ? .052 : .076, .055, .013); });
   }
 }
