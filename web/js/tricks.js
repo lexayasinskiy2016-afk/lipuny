@@ -3,7 +3,7 @@ import * as T from 'three';
 import { V, builder, closest } from './solids.js';
 const PI = Math.PI, Y = V(0, 1, 0), O = { d: 0, n: V(), s: null }, qy = a => new T.Quaternion().setFromAxisAngle(Y, a), rx = a => new T.Quaternion().setFromAxisAngle(V(1, 0, 0), a), rz = a => new T.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
 // a corner of the world to build in: x to the right, z to the front
-const local = (B, p, ry) => { const Q = qy(ry), at = (x, y, z) => V(x, y, z).applyQuaternion(Q).add(p); return { at, Q, bx: (m, x, y, z, w, h, d, color, o = {}) => B.box(m, at(x, y, z), V(w, h, d), { r: 0, color, ...o, rot: o.rot ? Q.clone().multiply(o.rot) : Q }), cap: (m, a, b, r, color, o = {}) => B.cap(m, at(...a), at(...b), r, { color, ...o }), sph: (m, x, y, z, r, color, o = {}) => B.sph(m, at(x, y, z), r, { color, ...o }), cyl: (m, x, y, z, r, h, color, o = {}) => B.cyl(m, at(x, y, z), r, h, { color, ...o }) }; };
+export const local = (B, p, ry) => { const Q = qy(ry), at = (x, y, z) => V(x, y, z).applyQuaternion(Q).add(p); return { at, Q, bx: (m, x, y, z, w, h, d, color, o = {}) => B.box(m, at(x, y, z), V(w, h, d), { r: 0, color, ...o, rot: o.rot ? Q.clone().multiply(o.rot) : Q }), cap: (m, a, b, r, color, o = {}) => B.cap(m, at(...a), at(...b), r, { color, ...o }), sph: (m, x, y, z, r, color, o = {}) => B.sph(m, at(x, y, z), r, { color, ...o }), cyl: (m, x, y, z, r, h, color, o = {}) => B.cyl(m, at(x, y, z), r, h, { color, ...o }) }; };
 
 /* ---------- the tricks; c: colours, m: materials [walls, wood] ---------- */
 export const TR = {
@@ -35,6 +35,7 @@ const KIT = [
   [['slide', 3, { c: '#e0568a' }], ['pair', 3, { m: 'plain', c: '#8a62b8', h: 4.4 }], ['holes', 2, { m: 'plain', c: '#d8504a' }], ['bars', 3, { c: '#ffd24a' }], ['burrow', 3, { m: 'plain', c: '#4a9cc4' }], ['stumps', 2, { m: 'plain', c: '#6fae58' }], ['tree', 3, {}]],
   [['bars', 6, { h: 2.6, l: 3, posts: 0, c: '#b9cfc8', need: 1 }], ['burrow', 4, { m: 'plain', c: '#9fb8b0', l: 2.2, need: 1.35 }]],
   [['pair', 3, { m: 'plates', c: '#7d4a3c', h: 3, l: 2.6, gap: 2.3, top: 0, need: 2 }], ['burrow', 3, { m: 'plates', c: '#7f898c', l: 2.4, need: 1.5 }], ['bars', 3, { h: 2.6, l: 3.6, need: 2 }]],
+  [],
   []
 ];
 const room = (x, z, r) => { for (const y of [.6, 1.7]) { closest(V(x, y, z), r + .1, O, true); if (O.d < r) return false; } return true; };
@@ -64,8 +65,8 @@ export function rocks(B, c, g, { rr, rnd, pick, free }) {
 
 /* ---------- cosy places of the quiet lobby; the front looks to the tree ---------- */
 const GEM = ['#7df0ff', '#c58bff', '#ff8ad0', '#8affc8', '#ffd27a'], CUSH = ['#d8504a', '#e6c04a', '#4a9cc4', '#8a62b8', '#6fae58'];
-const pillows = (L, x, z, n) => { for (let i = 0; i < n; i++) L.sph('cloth', x + Math.cos(i * 2.2) * .42 * (i % 2 + .6), .14, z + Math.sin(i * 2.2) * .42 * (i % 2 + .6), .32, CUSH[(i + n) % 5], { s: V(1, .5, 1), ghost: true }); };
-const fire = (L, x, y, z) => { for (let i = 0; i < 3; i++) L.cap('bark', [x - .28, y + .07, z + (i - 1) * .12], [x + .28, y + .1, z - (i - 1) * .16], .06, '#5a3a28', { ghost: true, seg: 6 }); for (const [a, h, r, c] of [[-.12, .3, .13, '#ff7a2a'], [.1, .36, .14, '#ff9a3a'], [0, .48, .1, '#ffd87a']]) L.sph('glow', x + a, y + h * .7, z, r, c, { s: V(1, 1.9, 1), ghost: true }); };
+export const pillows = (L, x, z, n) => { for (let i = 0; i < n; i++) L.sph('cloth', x + Math.cos(i * 2.2) * .42 * (i % 2 + .6), .14, z + Math.sin(i * 2.2) * .42 * (i % 2 + .6), .32, CUSH[(i + n) % 5], { s: V(1, .5, 1), ghost: true }); };
+export const fire = (L, x, y, z) => { for (let i = 0; i < 3; i++) L.cap('bark', [x - .28, y + .07, z + (i - 1) * .12], [x + .28, y + .1, z - (i - 1) * .16], .06, '#5a3a28', { ghost: true, seg: 6 }); for (const [a, h, r, c] of [[-.12, .3, .13, '#ff7a2a'], [.1, .36, .14, '#ff9a3a'], [0, .48, .1, '#ffd87a']]) L.sph('glow', x + a, y + h * .7, z, r, c, { s: V(1, 1.9, 1), ghost: true }); };
 export const COSY = {
   // a log house: a fire, a bed with a hole under it, a table to hide below, windows to jump out of and a secret way behind the wood pile
   house(B, p, ry, { c = '#8a5c3a', roof = '#7a3a2c' } = {}) { const L = local(B, p, ry), W = 5.6, D = 4.8, H = 2.5, w = (x0, x1, y0, y1, z, d = .24) => L.bx('wood', (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, d, c, { tile: 1.2 }), s = (z0, z1, y0, y1, x) => L.bx('wood', x, (y0 + y1) / 2, (z0 + z1) / 2, .24, y1 - y0, z1 - z0, c, { tile: 1.2 }), a = W / 2, b = D / 2;
