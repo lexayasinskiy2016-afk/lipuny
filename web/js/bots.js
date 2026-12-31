@@ -33,11 +33,11 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   const arenaOf = b => /^(free|sand|solo)/.test(b.at) ? X.arena() : X.arenas[round.g >= SNOW ? X.PLOT : round.m] || X.arenas[0], D = () => DIFF[W.diff] || DIFF[2];
   const meIn = b => S.at === b.at && !S.dead && !X.paused() && (X.inZone(S.h) || !b.at.startsWith('hunt'));
   // everybody else at the same place: { id, h, v, role, f }
-  function others(b) { const L = []; if (meIn(b)) L.push({ id: X.me(), h: S.h, v: S.v, role: X.role(), fake: !!S.fake, prop: S.prop, H, me: 1, imm: S.imm, held: !!S.hold }); for (const f of pals.values()) if (f.id !== b.id && f.live && !f.gone && !f.dead && (f.at || 'calm') === b.at) L.push({ id: f.id, h: f.h, v: f.v, role: f.role, fake: !!f.fake, prop: f.prop ?? -1, H: f.H, f, ko: f.ko > 0, held: !!mine(f.id)?.hold }); return L; }
+  function others(b) { const L = []; if (meIn(b)) L.push({ id: X.me(), h: S.h, v: S.v, role: X.role(), fake: !!S.fake, prop: S.prop, H, me: 1, imm: S.imm, lit: X.lit(), held: !!S.hold }); for (const f of pals.values()) if (f.id !== b.id && f.live && !f.gone && !f.dead && (f.at || 'calm') === b.at) L.push({ id: f.id, h: f.h, v: f.v, role: f.role, fake: !!f.fake, prop: f.prop ?? -1, H: f.H, f, ko: f.ko > 0, lit: !!f.lit, held: !!mine(f.id)?.hold }); return L; }
   const kindOf = i => round.ks?.[i] || round.kind;
   // whoever sits still in the reeds is not there
   const reeds = (b, o) => !o.role && Math.hypot(o.v.x, o.v.z) < 1.2 && arenaOf(b).hides?.some(q => Math.hypot(q.x - o.h.x, q.z - o.h.z) < q.r);
-  const sees = (b, o, far) => { const d = b.h.distanceTo(o.h), e = X.ev(); if (d > 2.2 && reeds(b, o)) return false; return d < far * (e === DARK || e === FOG ? .5 : 1) && (d < 1.5 || clear(b.h, o.h)); };
+  const sees = (b, o, far) => { const d = b.h.distanceTo(o.h), e = X.ev(); if (d > 2.2 && !o.lit && reeds(b, o)) return false; const D = X.leafs.hid(arenaOf(b).id, o.h); if (D && !X.leafs.inside(D, b.h)) return false; return d < far * (X.dark() ? o.lit ? 1.3 : .8 : 1) * (e === DARK || e === FOG ? .5 : 1) && (d < 1.5 || clear(b.h, o.h)); };
   /* ---------- walking ---------- */
   const bod = b => BODY[b.role && !b.fk ? b.role : 'lip'], feet = b => b.h.y - bod(b).eye;
   function route(b, to, avoid) { const n = navOf(arenaOf(b)); b.pt = .55 + rnd() * .3; if (!n.done) { b.path = [to.clone()]; b.k = 0; return true; } const a = n.node(b.h.x, feet(b), b.h.z), c = n.node(to.x, to.y - .4, to.z, 5), P = avoid && n.path(a, c, avoid, 5) || n.path(a, c); b.path = P; b.k = 0; return !!P; }
@@ -56,7 +56,12 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   }
   const turnTo = (b, y, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)) * (1 - Math.exp(-dt * k)); }, act = (b, a, keep) => { if (keep && b.act === a) return; b.act = a; b.t = 0; };
   const walk = (b, to, sp, dt, avoid) => { if ((b.pt -= dt) < 0 || !b.path) { if (!route(b, to, avoid)) { b.lostWay = (b.lostWay || 0) + 1; if (b.lostWay > 4) { b.goal = b.run = null; b.lostWay = 0; } b.pt = 1; } else b.lostWay = 0; } const q = b.path ? follow(b) : flat(to, b.h) > .5 ? { x: to.x, z: to.z } : null; move(b, q, q ? sp : 0, dt); return !q; };
-  function openDoors(b) { const a = arenaOf(b).id; for (const d of X.leafs.L) if (d.zone === a && !d.open && Math.abs(d.p.y - b.h.y) < 1.6 && flat(d.p, b.h) < 1.25) { X.leafs.set(d.id, true, S.at !== b.at); emit(b, { e: 'dr', i: d.id, o: 1 }); } }
+  function openDoors(b) { const a = arenaOf(b).id; for (const d of X.leafs.L) if (d.zone === a && !d.open && (!d.box || X.leafs.inside(d, b.h)) && Math.abs(d.p.y - b.h.y) < 1.6 && flat(d.p, b.h) < 1.25) { X.leafs.set(d.id, true, S.at !== b.at); emit(b, { e: 'dr', i: d.id, o: 1 }); } }
+  // a shut wardrobe: he stops, listens, and sometimes looks inside
+  function wardrobe(b, dt, P, M) {
+    if (b.chk) { const c = b.chk; b.face = c.D.p; c.t -= dt; if (c.D.open) { b.chk = null; return false; } if (c.t < 0) { b.chk = null; if (!c.go) { b.goal = b.mem = b.path = null; return false; } act(b, REACH); X.leafs.set(c.D.id, true, S.at !== b.at); emit(b, { e: 'dr', i: c.D.id, o: 1 }); X.snd.growl(b.h, true); b.look = .5; b.react = 1; return false; } move(b, null, 0, dt); return true; }
+    if (!b.ground || b.at === 'hunt' && round.g !== HUNTG) return false; for (const D of X.leafs.L) { if (!D.box || D.open || D.zone !== arenaOf(b).id || flat(D.p, b.h) > 1.75 || X.leafs.inside(D, b.h) || b.skip.get('w' + D.id) > W.now) continue; b.skip.set('w' + D.id, W.now + 11); const o = P.find(p => X.leafs.inside(D, p.h)), saw = b.mem && flat(b.mem.p, D.box.p) < 1.6 && W.now - b.mem.t < 5, p = o ? (saw ? .8 : .22 + (o.lit ? .4 : 0) + (Math.hypot(o.v.x, o.v.z) > .7 ? .25 : 0)) * (W.diff < 2 ? .75 : 1) : b.goal && X.leafs.inside(D, b.goal) || saw ? .4 : 0; if (!o && !p) continue; b.chk = { D, t: 1.1 + rnd() * .9, go: rnd() < p }; X.snd.growl(b.h, false); return true; } return false;
+  }
   /* ---------- a monster ---------- */
   function monster(b, dt) {
     const M = D(), B = BODY[b.role], E = others(b), a = arenaOf(b); b.cool = Math.max(0, b.cool - dt); b.mt = Math.max(0, b.mt - dt); b.rev = Math.max(0, b.rev - dt * (b.role === 'rob' && b.charge ? 0 : 1.5)); b.charge = false;
@@ -76,7 +81,7 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
       // not where the prey is but where it will be
       const lead = W.diff > 1 ? Math.min(1.1, far / Math.max(3, sp) * .7) : 0, to = { x: o.h.x + o.v.x * lead, y: b.h.y, z: o.h.z + o.v.z * lead }; if (far < 9 && Math.abs(up) < 1) for (const q of lead > .15 ? [to, { x: o.h.x, y: b.h.y, z: o.h.z }] : [{ x: o.h.x, y: b.h.y, z: o.h.z }]) if ((q !== to || straight(b.h, to, feet(b) + .4, .32)) && straight(b.h, q, feet(b) + .4, .32)) { b.path = null; return move(b, far > .9 || tag ? { x: q.x, z: q.z } : null, sp, dt); } return walk(b, o.h, sp, dt);
     }
-    if (b.act === SAW) act(b, 0);
+    if (b.act === SAW) act(b, 0); if (wardrobe(b, dt, P, M)) return;
     if (b.mem) { const done = walk(b, b.mem.p, B.sp * M.mon * .9, dt) || flat(b.mem.p, b.h) < 1; if (done || W.now - b.mem.t > 7) { b.mem = null; b.path = null; b.look = 1.2; } return; }
     if (b.look > 0) { b.look -= dt; turnTo(b, b.yaw + 1.6, dt, 2); return move(b, null, 0, dt); }
     if (hide) return seek(b, dt, P, M, B);
@@ -165,6 +170,8 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
     if (o.e === 'splat') { const f = from === X.me() ? null : pals.get(from); if (Array.isArray(o.d)) b.v.addScaledVector(V(...o.d), 2.4); X.gore.burst(b.h.clone(), 6, V(0, 1, 0), 1.2); if (b.imm > 0) return; if (b.at === 'hunt' && round.g === SNOW && X.teamOf(from) !== X.teamOf(b.id)) { b.imm = 1.3; emit(b, { e: 'sc', by: from }); } else if (!b.role) { b.face = f ? f.h : S.h; if (rnd() < .6) setTimeout(() => { const t = others(b).find(x => x.id === from); if (t && !b.role && !b.dead) { act(b, THROW); pitchBall(b, t, b.h.distanceTo(t.h), D()); } }, 900 + rnd() * 900); } return; }
     if (o.e === 'tag') { if (b.role || b.dead || b.imm > 0 || round.g !== INFECT || b.at !== 'hunt') return; b.imm = 1.5; b.talk = 1; return emit(b, { e: 'tagd', by: from }); }
     if (o.e === 'five') return W.high(b.id);
+    // light right into the eyes: he stands blind for a moment, and knows who it was
+    if (o.e === 'glare') { if (!b.role || b.g || b.ko > 0 || b.dead) return; b.frost = 1.4; b.cool = Math.max(b.cool, 1.6); act(b, 0); const f = from === X.me() ? S : pals.get(from); if (f) b.mem = { p: f.h.clone(), t: W.now + 1.4 }; return; }
     if (o.e === 'free' && b.g?.id === from) { b.g = null; act(b, 0); b.cool = D().wait; return; }
     if (o.e === 'zap' && b.role) { const P = { gun: 18, bat: 30, nade: 100, ice: 6 }[o.k]; if (!P || b.safe > W.now || b.ko > 0 || b.dead) return; b.hp -= P; if (b.fk) unmask(b); if (b.g) { tell(b, b.g.id, { e: 'hit', k: 'drop', v: [0, 2.5, 0] }); b.g = null; } b.cool = Math.max(b.cool, .7); act(b, 0); if (Array.isArray(o.d)) b.v.addScaledVector(V(...o.d).setY(0), { gun: 1.5, bat: 5, nade: 6, ice: .5 }[o.k]); X.snd.growl(b.h, true); if (o.k === 'ice') b.frost = 3; if (b.hp <= 0) down(b, 6, from); return; }
     if (o.e === 'poke') { if (b.role !== 'toad' || !b.g?.n) return; b.g.k = (b.g.k || 0) + 1; b.v.y = Math.max(b.v.y, 1.2); if (b.g.k >= 4) spitOut(b, D()); return; }
