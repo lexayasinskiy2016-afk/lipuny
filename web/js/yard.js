@@ -7,7 +7,7 @@ import { hut } from './fun.js';
 import { COSY, NOOKS } from './tricks.js';
 // only toys here: no weapons and no monsters in the quiet lobby
 export const TOYS = ['snow', 'balloon', 'spring', 'hook', 'soda', 'horn'];
-export const YARD = 10, AT = 'sand:#10', X = 1800, E = 80, ROAD = 71;
+export const YARD = 11, AT = 'sand:#11', X = 1800, E = 80, ROAD = 71;
 const PI = Math.PI, Y = V(0, 1, 0), BX = new T.BoxGeometry(1, 1, 1), CY = new T.CylinderGeometry(1, 1, 1, 14), SP = new T.SphereGeometry(1, 10, 7), CO = new T.ConeGeometry(1, 1, 14), qy = a => new T.Quaternion().setFromAxisAngle(Y, a), cl = T.MathUtils.clamp, clock = () => Date.now() / 1000, O = { d: 0, n: V(), s: null };
 const free = (x, z, r, y = .6) => { closest(V(x, y, z), r + .1, O, true); return O.d >= r; };
 const COLS = ['#d8504a', '#e08a3a', '#e6c04a', '#6fae58', '#4a9cc4', '#8a62b8', '#dc7fa8'];

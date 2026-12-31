@@ -36,6 +36,7 @@ const KIT = [
   [['bars', 6, { h: 2.6, l: 3, posts: 0, c: '#b9cfc8', need: 1 }], ['burrow', 4, { m: 'plain', c: '#9fb8b0', l: 2.2, need: 1.35 }]],
   [['pair', 3, { m: 'plates', c: '#7d4a3c', h: 3, l: 2.6, gap: 2.3, top: 0, need: 2 }], ['burrow', 3, { m: 'plates', c: '#7f898c', l: 2.4, need: 1.5 }], ['bars', 3, { h: 2.6, l: 3.6, need: 2 }]],
   [],
+  [],
   []
 ];
 const room = (x, z, r) => { for (const y of [.6, 1.7]) { closest(V(x, y, z), r + .1, O, true); if (O.d < r) return false; } return true; };

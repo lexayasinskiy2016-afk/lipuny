@@ -9,7 +9,7 @@ const water = () => { const t = tx(cv(64, 128, (g, w, h) => { let s = 5; const r
 // the computer of the lobby: where it stands and which way it looks
 export const PC = [5.2, 23.2, -1.02];
 export const TREE = [-6, 23]; // the New Year tree of the lobby
-export const CAMP = 11, CAT = 'sand:#11', CX = 2050;
+export const CAMP = 12, CAT = 'sand:#12', CX = 2050;
 
 export function jungle(B, c, g, { rr, rnd, pick, free }, lobby) {
   const X = c.x, R = lobby ? 38 : 36, P = (x, z, y = 0) => V(X + x, y, z), sh = v => .6 + .4 * Math.min(1, v.y / 3 + .2);

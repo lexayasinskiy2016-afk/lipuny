@@ -5,8 +5,9 @@ import { ghostOf } from './blocks.js';
 // name, seconds, what to do
 export const MODES = [
   ['Охота', 210, '5 светлячков + 2 задания — и беги к выходу'], ['Догонялки', 120, 'Монстр коснулся — ты тоже монстр!'], ['Прятки', 145, 'Стань предметом и не попадись'],
-  ['Снежная битва', 120, 'Две команды, кто первый попадёт 15 раз'], ['Гонка на башню', 150, 'Кто первый залезет на самый верх']
-], HUNTG = 0, INFECT = 1, HIDE = 2, SNOW = 3, RACE = 4, GOAL = 15, HEAD = 25;
+  ['Снежная битва', 120, 'Две команды, кто первый попадёт 15 раз'], ['Гонка на башню', 150, 'Кто первый залезет на самый верх'],
+  ['Два монстра', 210, 'Двое охотятся сразу! Светлячки, задания, выход']
+], HUNTG = 0, INFECT = 1, HIDE = 2, SNOW = 3, RACE = 4, DUO = 5, /* a hunt with two monsters: it is chosen like a mode and played as HUNTG */ base = g => g === DUO ? HUNTG : g, GOAL = 15, HEAD = 25;
 export const EVENTS = [null, ['Свет погас!', 14], ['Пол превратился в лёд!', 16], ['Луна! Прыгай выше', 16], ['Снежки у всех! Бери прямо с пола', 20], ['Турбо! Все бегут быстрее', 14], ['Рентген! Всех видно сквозь стены', 12], ['Густой туман!', 16]], DARK = 1, ICY = 2, MOON = 3, BALLS = 4, TURBO = 5, XRAY = 6, FOG = 7;
 /* ---- levels: 70 of them, every third one brings a free chest ---- */
 export const TOP = 70, CHEST = 300, need = l => 40 + l * 6, levelOf = xp => { const top = TOP; let l = 1, x = Math.max(0, xp || 0); while (l < top && x >= need(l)) x -= need(l++); return { l, x: l >= top ? 0 : x, n: need(l), top: l >= top }; }, xpAt = l => { let x = 0; for (let i = 1; i < l; i++) x += need(i); return x; };
