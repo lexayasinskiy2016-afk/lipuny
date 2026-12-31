@@ -8,10 +8,10 @@ export const MODES = [
   ['Снежная битва', 120, 'Две команды, кто первый попадёт 15 раз'], ['Гонка на башню', 150, 'Кто первый залезет на самый верх']
 ], HUNTG = 0, INFECT = 1, HIDE = 2, SNOW = 3, RACE = 4, GOAL = 15, HEAD = 25;
 export const EVENTS = [null, ['Свет погас!', 14], ['Пол превратился в лёд!', 16], ['Луна! Прыгай выше', 16], ['Снежки у всех! Бери прямо с пола', 20], ['Турбо! Все бегут быстрее', 14], ['Рентген! Всех видно сквозь стены', 12], ['Густой туман!', 16]], DARK = 1, ICY = 2, MOON = 3, BALLS = 4, TURBO = 5, XRAY = 6, FOG = 7;
-/* ---- levels: 30, and 50 after a rebirth ---- */
-export const CAP = rb => rb ? 50 : 30, PRICE = 5000, CHEST = 300, need = l => 40 + l * 20, levelOf = (xp, rb = 0) => { const top = CAP(rb); let l = 1, x = Math.max(0, xp || 0); while (l < top && x >= need(l)) x -= need(l++); return { l, x: l >= top ? 0 : x, n: need(l), top: l >= top }; }, xpAt = l => { let x = 0; for (let i = 1; i < l; i++) x += need(i); return x; };
+/* ---- levels: 70 of them, every third one brings a free chest ---- */
+export const TOP = 70, CHEST = 300, need = l => 40 + l * 6, levelOf = xp => { const top = TOP; let l = 1, x = Math.max(0, xp || 0); while (l < top && x >= need(l)) x -= need(l++); return { l, x: l >= top ? 0 : x, n: need(l), top: l >= top }; }, xpAt = l => { let x = 0; for (let i = 1; i < l; i++) x += need(i); return x; };
 // the monster you may be in a round grows with your level
-export const MONLV = { mut: 1, toad: 5, rob: 10, mim: 30 }, open = (k, l) => l >= (MONLV[k] || 99);
+export const MONLV = { mut: 1, rob: 20, mim: 45, toad: 65 }, open = (k, l) => l >= (MONLV[k] || 99);
 // looks that are not for sale: [level, slot, number, name]
 export const RARE = [[2, 'color', 10, 'цвет «Золото»'], [3, 'hat', 13, 'оленьи рога'], [5, 'pattern', 5, 'узор «Тигр»'], [7, 'back', 7, 'крылья демона'], [10, 'color', 11, 'цвет «Космос»'], [12, 'hat', 14, 'ледяная корона'], [15, 'face', 8, 'лазерные очки'], [20, 'pattern', 6, 'узор «Радуга»']];
 export const rareAt = (k, i) => RARE.find(r => r[1] === k && r[2] === i)?.[0] || 0;
