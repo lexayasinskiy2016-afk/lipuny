@@ -11,7 +11,7 @@ export const EVENTS = [null, ['Свет погас!', 14], ['Пол превра
 /* ---- levels: 30, and 50 after a rebirth ---- */
 export const CAP = rb => rb ? 50 : 30, PRICE = 5000, CHEST = 300, need = l => 40 + l * 20, levelOf = (xp, rb = 0) => { const top = CAP(rb); let l = 1, x = Math.max(0, xp || 0); while (l < top && x >= need(l)) x -= need(l++); return { l, x: l >= top ? 0 : x, n: need(l), top: l >= top }; }, xpAt = l => { let x = 0; for (let i = 1; i < l; i++) x += need(i); return x; };
 // the monster you may be in a round grows with your level
-export const MONLV = { mut: 1, rob: 10, mim: 30 }, open = (k, l) => l >= (MONLV[k] || 99);
+export const MONLV = { mut: 1, toad: 5, rob: 10, mim: 30 }, open = (k, l) => l >= (MONLV[k] || 99);
 // looks that are not for sale: [level, slot, number, name]
 export const RARE = [[2, 'color', 10, 'цвет «Золото»'], [3, 'hat', 13, 'оленьи рога'], [5, 'pattern', 5, 'узор «Тигр»'], [7, 'back', 7, 'крылья демона'], [10, 'color', 11, 'цвет «Космос»'], [12, 'hat', 14, 'ледяная корона'], [15, 'face', 8, 'лазерные очки'], [20, 'pattern', 6, 'узор «Радуга»']];
 export const rareAt = (k, i) => RARE.find(r => r[1] === k && r[2] === i)?.[0] || 0;
