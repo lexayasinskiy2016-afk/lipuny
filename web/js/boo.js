@@ -1,11 +1,11 @@
 // The jump scare: whoever has caught you is suddenly right in front of your eyes, for less than a second.
 import * as T from 'three';
 import { V } from './solids.js';
-const LEN = .85, REST = 18, NEAR = { mut: .5, rob: .56, mim: .46, toad: .76 }, LOW = { mut: .03, rob: .0, mim: 0, toad: -.02 }, TURN = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI);
+const LEN = .85, REST = 18, NEAR = { mut: .5, rob: .56, mim: .46, toad: .76, her: .4 }, LOW = { mut: .03, rob: .0, mim: 0, toad: -.02, her: 0 }, TURN = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI);
 export function boo({ scene, renderer, snd, make, on }) {
   const M = {}; let t = 0, rest = 0, m = null; const dark = new T.Mesh(new T.SphereGeometry(4, 16, 10), new T.MeshBasicMaterial({ color: '#050202', side: T.BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false })); dark.renderOrder = 90; dark.frustumCulled = false; dark.visible = false; dark.onBeforeRender = () => renderer.clearDepth(); scene.add(dark);
   // his own copy of the beast: it is drawn over everything and shines a little by itself, or in the dark there would be nothing to see
-  const get = k => { if (M[k]) return M[k]; const h = M[k] = make(k), done = new Map(); h.all.traverse(o => { o.renderOrder = 91; o.castShadow = false; if (!o.material) return; const one = a => { if (done.has(a)) return done.get(a); const c = a.clone(); c.onBeforeCompile = a.onBeforeCompile; c.customProgramCacheKey = a.customProgramCacheKey; c.transparent = true; c.fog = false; if (c.emissive && c.emissive.getHex() === 0) { c.color.multiply(new T.Color('#b46a54')); c.emissive.set('#240804'); } done.set(a, c); return c; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); return h; };
+  const get = k => { if (M[k]) return M[k]; const h = M[k] = make(k), done = new Map(); h.all.traverse(o => { o.renderOrder = 91; o.castShadow = false; if (!o.material) return; const one = a => { if (done.has(a)) return done.get(a); const c = a.clone(); c.onBeforeCompile = a.onBeforeCompile; c.customProgramCacheKey = a.customProgramCacheKey; c.transparent = true; c.fog = false; if (c.emissive && c.emissive.getHex() === 0) { if (!h.c) c.color.multiply(new T.Color('#b46a54')); c.emissive.set(h.c ? '#15120f' : '#240804'); } done.set(a, c); return c; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); return h; };
   const X = {
     get t() { return t; }, ready(k) { if (on()) get(k); },
     go(k) { if (!on() || rest > 0 || t > 0 || !NEAR[k]) return false; m = get(k); m.kindB = k; m.new = 1; t = LEN; rest = REST; snd.boo(k); return true; },
