@@ -4,7 +4,7 @@ import { V, merge } from './solids.js';
 import { clear } from './monster.js';
 const CY = new T.CylinderGeometry(1, 1, 1, 14), PI = Math.PI, LAST = 80, FILL = 120, FAR = 8, HOLD = .55, REST = 9;
 const G = merge([[CY, '#2b3034', 0, 0, .02, .021, .15, .021, PI / 2], [CY, '#d8a63a', 0, 0, -.045, .024, .012, .024, PI / 2], [CY, '#3b4146', 0, 0, -.075, .034, .045, .034, PI / 2]]);
-export function torch({ scene, cam, S, H, xr, snd, say, buzz, pals, same, role, tell, hello, may, dark, touch }) {
+export function torch({ scene, cam, S, H, xr, snd, say, buzz, bright = () => 1, pals, same, role, tell, hello, may, dark, touch }) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true }), lens = (c = '#fff3cf') => { const m = new T.Mesh(new T.CircleGeometry(.03, 16).rotateY(PI), new T.MeshBasicMaterial({ color: c, toneMapped: false })); m.position.z = -.099; return m; };
   const g = new T.Group(), eye = lens(), led = new T.Mesh(new T.SphereGeometry(.007, 8, 6), new T.MeshBasicMaterial({ color: '#3ddc84', toneMapped: false })); led.position.set(0, .024, .03); g.add(new T.Mesh(G, mat), eye, led); scene.add(g); g.visible = false;
   // one lamp for the whole world: yours, or the nearest friend's while yours is off
@@ -30,9 +30,9 @@ export function torch({ scene, cam, S, H, xr, snd, say, buzz, pals, same, role, 
     draw(eyeP, q, now) {
       const mine = may() && !role() && !(S.dead > 0) && !S.hold && !S.spec, v = xr(); g.visible = mine && (v ? !H[0].lost && !H[0].item : true) && (X.on || dark()); if (v) { d.set(0, 0, -1).applyQuaternion(H[0].aim); p.copy(H[0].p).addScaledVector(d, .06); p.y += .045; g.quaternion.copy(H[0].aim); } else { d.set(0, 0, -1).applyQuaternion(q); p.set(-.27, -.2, -.42).applyQuaternion(q).add(eyeP); g.quaternion.copy(q); } g.position.copy(p);
       const lit = X.lit && mine, fl = X.b < .15 && Math.sin(now / 37) * Math.sin(now / 91) > .25 ? .25 : 1; eye.material.color.set(lit ? '#fff3cf' : '#3a3a38'); led.material.color.set(X.b > .5 ? '#3ddc84' : X.b > .2 ? '#ffc93c' : '#e0452f');
-      let I = 0; if (lit) { I = 30 * fl; L.position.copy(p); L.target.position.copy(p).addScaledVector(d, 5); if (!v) L.target.position.addScaledVector(V(.27, .2, 0).applyQuaternion(q), 1.15); }
+      let I = 0; if (lit) { I = 30 * fl * bright(); L.position.copy(p); L.target.position.copy(p).addScaledVector(d, 5); if (!v) L.target.position.addScaledVector(V(.27, .2, 0).applyQuaternion(q), 1.15); }
       let best = null, bd = 22; for (const f of pals.values()) { const on = f.lit && f.live && same(f) && !f.role && !f.dead && !f.gone; if (!on) { if (f.beam) f.beam.visible = false; continue; } if (!f.beam) { f.beam = new T.Mesh(cone, beamM); f.beam.add(new T.Mesh(G, mat), lens()); scene.add(f.beam); } f.beam.visible = true; const h = f.H[0]; f.beam.quaternion.copy(f.xr ? h.q : f.q); f.beam.position.copy(h.p).add(V(0, .05, -.05).applyQuaternion(f.beam.quaternion)); const l = f.h.distanceTo(eyeP); if (l < bd) { bd = l; best = f; } }
-      if (!lit && best) { I = 26; L.position.copy(best.beam.position); L.target.position.set(0, 0, -5).applyQuaternion(best.beam.quaternion).add(L.position); } L.intensity = I; white.material.opacity = Math.min(.97, glare * 1.3); white.visible = glare > 0;
+      if (!lit && best) { I = 26 * bright(); L.position.copy(best.beam.position); L.target.position.set(0, 0, -5).applyQuaternion(best.beam.quaternion).add(L.position); } L.intensity = I; white.material.opacity = Math.min(.97, glare * 1.3); white.visible = glare > 0;
     },
     gone(f) { if (f.beam) { scene.remove(f.beam); f.beam = null; } },
     text: () => may() && (dark() || X.on) ? `фонарик ${Math.round(X.b * 100)}%${X.on ? '' : ' (выкл)'}` : ''
