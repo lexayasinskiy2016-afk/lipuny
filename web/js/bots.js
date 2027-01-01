@@ -4,6 +4,7 @@ import { V, closest, push } from './solids.js';
 import { clear, NEEDLE } from './monster.js';
 import { Nav, straight } from './nav.js';
 import { gait, pace } from './run.js';
+import { EAR, ANGEL, GROW, SHORT, looks } from './nights.js';
 import { HUNTG, INFECT, HIDE, SNOW, RACE, HEAD, PROPS, DARK, FOG, TURBO } from './modes.js';
 const PI = Math.PI, Y = V(0, 1, 0), cl = T.MathUtils.clamp, lerp = T.MathUtils.lerp, rnd = Math.random, any = a => a[Math.floor(rnd() * a.length)], O = { d: 0, n: V(), s: null }, n1 = V(), qE = new T.Euler(), arr = v => [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)], flat = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : 1e9;
 export const LEVELS = ['Выключены', 'Лёгкие', 'Обычные', 'Сложные'], isBot = id => String(id)[0] === '~';
@@ -33,11 +34,14 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   const arenaOf = b => /^(free|sand|solo)/.test(b.at) ? X.arena() : X.arenas[round.g >= SNOW ? X.PLOT : round.m] || X.arenas[0], D = () => DIFF[W.diff] || DIFF[2];
   const meIn = b => S.at === b.at && !S.dead && !X.paused() && (X.inZone(S.h) || !b.at.startsWith('hunt'));
   // everybody else at the same place: { id, h, v, role, f }
-  function others(b) { const L = []; if (meIn(b)) L.push({ id: X.me(), h: S.h, v: S.v, role: X.role(), fake: !!S.fake, prop: S.prop, H, me: 1, imm: S.imm, lit: X.lit(), held: !!S.hold }); for (const f of pals.values()) if (f.id !== b.id && f.live && !f.gone && !f.dead && (f.at || 'calm') === b.at) L.push({ id: f.id, h: f.h, v: f.v, role: f.role, fake: !!f.fake, prop: f.prop ?? -1, H: f.H, f, ko: f.ko > 0, lit: !!f.lit, held: !!mine(f.id)?.hold }); return L; }
+  function others(b) { const L = []; if (meIn(b)) L.push({ id: X.me(), h: S.h, v: S.v, role: X.role(), fake: !!S.fake, prop: S.prop, H, me: 1, imm: S.imm, lit: X.lit(), loud: X.S.talkNow > .35, q: S.q, held: !!S.hold }); for (const f of pals.values()) if (f.id !== b.id && f.live && !f.gone && !f.dead && (f.at || 'calm') === b.at) L.push({ id: f.id, h: f.h, v: f.v, role: f.role, fake: !!f.fake, prop: f.prop ?? -1, H: f.H, f, ko: f.ko > 0, lit: !!f.lit, loud: !f.bot && f.talk > .35, q: f.q, held: !!mine(f.id)?.hold }); return L; }
   const kindOf = i => round.ks?.[i] || round.kind;
   // whoever sits still in the reeds is not there
   const reeds = (b, o) => !o.role && Math.hypot(o.v.x, o.v.z) < 1.2 && arenaOf(b).hides?.some(q => Math.hypot(q.x - o.h.x, q.z - o.h.z) < q.r);
-  const sees = (b, o, far) => { const d = b.h.distanceTo(o.h), e = X.ev(); if (d > 2.2 && !o.lit && reeds(b, o)) return false; const D = X.leafs.hid(arenaOf(b).id, o.h); if (D && !X.leafs.inside(D, b.h)) return false; return d < far * (X.dark() ? o.lit ? 1.3 : .8 : 1) * (e === DARK || e === FOG ? .5 : 1) && (d < 1.5 || clear(b.h, o.h)); };
+  const night = b => b.at === 'hunt' && round.g === HUNTG && round.who ? round.tw | 0 : 0;
+  // how furious he is
+  const mad = b => (b.at === 'hunt' && round.rage ? 1.1 : 1) * (night(b) === GROW ? 1 + .03 * Math.min(10, X.caught()) : night(b) === ANGEL ? 1.4 : night(b) === SHORT ? 1.07 : 1);
+  const sees = (b, o, far) => { const d = b.h.distanceTo(o.h), e = X.ev(); if (b.role && night(b) === EAR && !round.rage) { const v = Math.hypot(o.v.x, o.v.z), D = X.leafs.hid(arenaOf(b).id, o.h); return d < (o.loud ? 21 : D ? 0 : v > 3.2 ? 18 : v > 1.3 ? 6.5 : 1.25); } if (d > 2.2 && !o.lit && reeds(b, o)) return false; const D = X.leafs.hid(arenaOf(b).id, o.h); if (D && !X.leafs.inside(D, b.h)) return false; return d < far * (X.dark() ? o.lit ? 1.3 : .8 : 1) * (e === DARK || e === FOG ? .5 : 1) && (d < 1.5 || clear(b.h, o.h)); };
   /* ---------- walking ---------- */
   const bod = b => BODY[b.role && !b.fk ? b.role : 'lip'], feet = b => b.h.y - bod(b).eye;
   function route(b, to, avoid) { const n = navOf(arenaOf(b)); b.pt = .55 + rnd() * .3; if (!n.done) { b.path = [to.clone()]; b.k = 0; return true; } const a = n.node(b.h.x, feet(b), b.h.z), c = n.node(to.x, to.y - .4, to.z, 5), P = avoid && n.path(a, c, avoid, 5) || n.path(a, c); b.path = P; b.k = 0; return !!P; }
@@ -45,7 +49,7 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   // the direction to go now, or null at the end of the way
   function follow(b) { const P = b.path; if (!P?.length) return null; while (b.k < P.length && flat(P[b.k], b.h) < .42) b.k++; if (b.k >= P.length) return null; let k = b.k; for (const s of [7, 4, 2]) if (b.k + s < P.length && Math.abs(P[b.k + s].y - feet(b)) < .2 && straight(b.h, { x: P[b.k + s].x, y: b.h.y, z: P[b.k + s].z }, feet(b) + .4, .3)) { k = b.k + s; break; } return P[k]; }
   function move(b, to, sp, dt) {
-    const B = bod(b), w = n1.set(0, 0, 0); if (X.ev() === TURBO) sp *= 1.25; if (b.role !== 'toad' && b.ground && feet(b) < .12 && arenaOf(b).wet?.(b.h)) sp *= .7; if (to && sp > 0) { w.set(to.x - b.h.x, 0, to.z - b.h.z); const l = w.length(); if (l > .05) w.multiplyScalar(sp / l); } const wx = w.x, wz = w.z, k = 1 - Math.exp(-dt * (b.ground ? 9 : 2.5)); b.v.x += (wx - b.v.x) * k; b.v.z += (wz - b.v.z) * k;
+    const B = bod(b), w = n1.set(0, 0, 0); if (b.role) sp *= mad(b) * (night(b) === EAR && !b.tgt && !b.mem && !round.rage ? .7 : 1); if (X.ev() === TURBO) sp *= 1.25; if (b.role !== 'toad' && b.ground && feet(b) < .12 && arenaOf(b).wet?.(b.h)) sp *= .7; if (to && sp > 0) { w.set(to.x - b.h.x, 0, to.z - b.h.z); const l = w.length(); if (l > .05) w.multiplyScalar(sp / l); } const wx = w.x, wz = w.z, k = 1 - Math.exp(-dt * (b.ground ? 9 : 2.5)); b.v.x += (wx - b.v.x) * k; b.v.z += (wz - b.v.z) * k;
     // a step or a box on the way: hop over it
     if (to && b.ground && to.y !== undefined && to.y - feet(b) > .14 && flat(to, b.h) < 1.5) { b.v.y = Math.sqrt(2 * G * Math.min(1.3, to.y - feet(b) + .3)); b.ground = false; } b.cling = !!b.climb; if (b.climb) { const c = b.climb; b.v.set(cl((c.x - b.h.x) * 3, -2, 2), cl((c.y - b.h.y) * 4, -3, 3), cl((c.z - b.h.z) * 3, -2, 2)); } else b.v.y -= G * dt; b.climb = null;
     b.h.addScaledVector(b.v, dt); const n = V(), old = b.h.clone(); b.ground = false; if (push(b.h, B.r, n) && n.y > .6) b.ground = true; const q = b.h.clone().add(V(0, B.off, 0)), c = q.clone(); if (push(q, B.br, n)) { b.h.add(q.sub(c)); if (n.y > .55) b.ground = true; } const d = b.h.clone().sub(old), l = d.length(); if (l > 1e-5) { d.divideScalar(l); const v = b.v.dot(d); if (v < 0) b.v.addScaledVector(d, -v); } if (b.h.x > 150) { const a = arenaOf(b), c = a.carry?.(b.h, B.eye, n1); if (c) b.h.add(c); a.clamp(b.h); if (a.wave && b.h.y > a.deck + .3 && b.ground) b.v.z += dt * 9; } if (b.h.y < B.eye) { b.h.y = B.eye; b.v.y = Math.max(0, b.v.y); b.ground = true; }
@@ -64,12 +68,14 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   }
   /* ---------- a monster ---------- */
   function monster(b, dt) {
-    const M = D(), B = BODY[b.role], E = others(b), a = arenaOf(b); b.cool = Math.max(0, b.cool - dt); b.mt = Math.max(0, b.mt - dt); b.rev = Math.max(0, b.rev - dt * (b.role === 'rob' && b.charge ? 0 : 1.5)); b.charge = false;
+    const M = D(), B = BODY[b.role], E = others(b), a = arenaOf(b); if (night(b) === ANGEL && !b.g && E.some(o => !o.role && !o.held && o.q && looks(o.h, o.q, b.h))) { b.gaze = (b.gaze || 0) + dt; if (b.gaze < 5) b.still = .18; else if (b.gaze > 6.6) b.gaze = 0; } else b.gaze = Math.max(0, (b.gaze || 0) - dt * .6); if ((b.still = (b.still || 0) - dt) > 0) { b.v.x = b.v.z = 0; b.path = null; b.wt = 0; return move(b, null, 0, dt); } b.cool = Math.max(0, b.cool - dt); b.mt = Math.max(0, b.mt - dt); b.rev = Math.max(0, b.rev - dt * (b.role === 'rob' && b.charge ? 0 : 1.5)); b.charge = false;
     if (b.g) return maul(b, dt, E, M); const P = E.filter(o => !o.role && !o.held && !(b.skip.get(o.id) > W.now)), hide = round.g === HIDE && b.at === 'hunt'; let o = null, bd = 1e9;
     const tag = round.g === INFECT && b.at === 'hunt', pack = tag || round.z.length > 1 && b.at === 'hunt' ? W.L.filter(m => m !== b && m.role && m.at === b.at) : []; b.leap = Math.max(0, (b.leap || 0) - dt);
     for (const p of P) { /* two of them do not run after the same one while there is somebody else */ const d0 = b.h.distanceTo(p.h), d = d0 + (pack.some(m => m.tgt === p.id && m.h.distanceTo(p.h) < d0) ? 6 : 0) + (p.imm > 0 ? 8 : 0), still = hide && p.prop >= 0 && Math.hypot(p.v.x, p.v.z) < .8; if (still && !(b.know === p.id)) continue; if (d < bd && sees(b, p, M.see)) { bd = d; o = p; } }
     b.tgt = o?.id; if (o) bd = b.h.distanceTo(o.h); if (o) { b.mem = { p: o.h.clone(), t: W.now }; b.react = (b.react || 0) + dt; } else b.react = 0;
     if (o && b.react > M.react) {
+      // he has just found you: he stops, looks, roars, and only then runs
+      if (!b.found) { b.found = 1; if (bd > 5.5 && !tag && !hide && !b.fk) { b.stare = 1; X.snd.growl(b.h, true); } } b.lostT = 6; if (b.stare > 0) { b.stare -= dt; b.face = o.h; return move(b, null, 0, dt); }
       const up = o.h.y - .56 - feet(b), far = flat(o.h, b.h); if (b.fk && bd < 4.2) return unmask(b); b.face = o.h; b.goal = null;
       if (tag) { if (b.cool <= 0 && (bd < 1.2 || far < .95 && Math.abs(up) < .9) && clear(b.h, o.h)) { b.cool = M.wait * .4; act(b, REACH); X.snd.growl(b.h, false); return tell(b, o.id, { e: 'tag' }); }
         if (b.leap <= 0 && b.ground && far > 1.8 && far < 3.6 && Math.abs(up) < 1.4 && W.diff > 1 && rnd() < dt * 1.6) { const q = b.h.clone().addScaledVector(o.v, .25), l = Math.max(.1, flat(o.h, q)); b.leap = 3.2; b.v.set((o.h.x - q.x) / l * 7.4 + o.v.x * .2, 4.2, (o.h.z - q.z) / l * 7.4 + o.v.z * .2); b.ground = false; act(b, REACH); } }
@@ -81,12 +87,13 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
       // not where the prey is but where it will be
       const lead = W.diff > 1 ? Math.min(1.1, far / Math.max(3, sp) * .7) : 0, to = { x: o.h.x + o.v.x * lead, y: b.h.y, z: o.h.z + o.v.z * lead }; if (far < 9 && Math.abs(up) < 1) for (const q of lead > .15 ? [to, { x: o.h.x, y: b.h.y, z: o.h.z }] : [{ x: o.h.x, y: b.h.y, z: o.h.z }]) if ((q !== to || straight(b.h, to, feet(b) + .4, .32)) && straight(b.h, q, feet(b) + .4, .32)) { b.path = null; return move(b, far > .9 || tag ? { x: q.x, z: q.z } : null, sp, dt); } return walk(b, o.h, sp, dt);
     }
+    if (b.found && (b.lostT -= dt) < 0) b.found = 0;
     if (b.act === SAW) act(b, 0); if (wardrobe(b, dt, P, M)) return;
     if (b.mem) { const done = walk(b, b.mem.p, B.sp * M.mon * .9, dt) || flat(b.mem.p, b.h) < 1; if (done || W.now - b.mem.t > 7) { b.mem = null; b.path = null; b.look = 1.2; } return; }
     if (b.look > 0) { b.look -= dt; turnTo(b, b.yaw + 1.6, dt, 2); return move(b, null, 0, dt); }
     if (hide) return seek(b, dt, P, M, B);
     // no trace of anybody: go and search, now and then with a good guess
-    if (!b.goal || flat(b.goal, b.h) < 1.2 || (b.nose -= dt) < 0) { b.nose = 9; const p = any(P); b.goal = p && rnd() < .75 ? p.h.clone().add(V((rnd() - .5) * 2 * M.nose, 0, (rnd() - .5) * 2 * M.nose)) : randomSpot(b); if (p) { a.clamp(b.goal); b.goal.y = p.h.y; } b.path = null; }
+    if (!b.goal || flat(b.goal, b.h) < 1.2 || (b.nose -= dt) < 0) { const wild = b.at === 'hunt' && round.rage; b.nose = wild ? 2.5 : 9; const p = any(P); b.goal = wild && p ? p.h.clone() : p && rnd() < (night(b) === EAR ? .12 : .75) ? p.h.clone().add(V((rnd() - .5) * 2 * M.nose, 0, (rnd() - .5) * 2 * M.nose)) : randomSpot(b); if (p) { a.clamp(b.goal); b.goal.y = p.h.y; } b.path = null; }
     if (walk(b, b.goal, B.sp * M.mon * (b.fk ? .55 : tag ? 1.05 : .78), dt)) { b.goal = null; b.look = .6 + rnd(); }
   }
   // hide and seek: from thing to thing, looking closely at each
@@ -124,7 +131,7 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
     if (b.idle > 0) { b.idle -= dt; const o = E.find(o => !o.role && o.h.distanceTo(b.h) < 5); if (o) b.face = o.h; return move(b, null, 0, dt); }
     if (b.at.includes(':')) return stroll(b, dt, E, M);
     // collect fireflies, take a gun on the way, then go home
-    if (hunt && round.g === HUNTG && b.bag >= b.need && a.exit) { if (Math.hypot(a.exit.x - b.h.x, a.exit.z - b.h.z) < 1.9) { emit(b, { e: 'safe' }); return home(b); } b.goal = a.exit; }
+    if (hunt && round.g === HUNTG && b.bag >= (night(b) === SHORT ? 2 : b.need) && a.exit) { if (Math.hypot(a.exit.x - b.h.x, a.exit.z - b.h.z) < 1.9) { emit(b, { e: 'safe' }); return home(b); } b.goal = a.exit; }
     else if (!b.goal || flat(b.goal, b.h) < 1.1) { if (b.goal && b.lit) { b.bag++; b.lit = false; } if (rnd() < .25) { b.idle = .5 + rnd() * 1.6; } const g = W.diff > 1 && !b.gun && !(hunt && round.g === INFECT) && X.gunNear(b.h, 14); if (g) { b.goal = g.p.clone(); b.take = g.id; } else { const l = round.g === HUNTG && hunt && a.lights.length ? any(a.lights) : null; b.lit = !!l; b.goal = l ? l.clone() : randomSpot(b); } b.path = null; b.gt = 16; }
     if (b.take && flat(b.goal, b.h) < 1.2) { if (X.lift(b, b.take)) { b.gun = 6; emit(b, { e: 'hold', h: [0, ['gun', 0, 6]] }); } b.take = null; b.goal = null; return; } if ((b.gt -= dt) < 0) { b.goal = b.take = null; return; }
     if (walk(b, b.goal, 4.1 * M.lip, dt)) { if (flat(b.goal, b.h) < 2.6 && b.lit) b.bag++; b.lit = false; b.goal = null; }
