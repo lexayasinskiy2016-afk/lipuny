@@ -35,3 +35,10 @@ export class Props {
   show(f, y) { if (f.pm && f.pi !== f.prop) this.hide(f); if (!f.pm) { f.pm = this.make(f.prop); f.pi = f.prop; f.py = f.id.charCodeAt(0) % 6; } if (f.v.length() > .8) f.py = Math.atan2(-f.v.x, -f.v.z); f.pm.position.set(f.h.x, y, f.h.z); f.pm.rotation.y = f.py; }
   hide(f) { if (f.pm) { this.scene.remove(f.pm); f.pm = null; } }
 }
+
+/* ---- limited things: bought only for buttons and only while their time is on ---- */
+export const DROPS = [
+  { n: 'НОВЫЙ ГОД 2027', c: '#ff5a4a', on: d => d.getMonth() === 0 && d.getFullYear() === 2027, till: 'до 31 января', L: [['hat', 15], ['neck', 7], ['back', 8]], look: { color: 9, pattern: 0, face: 0 } },
+  { n: 'СЕРДЦА', c: '#ff7aa0', on: d => d.getMonth() === 1, till: 'до конца февраля', L: [['hat', 16], ['face', 9]], look: { color: 6, pattern: 0, neck: 2 } },
+  { n: 'ЗОЛОТАЯ ФАБРИКА', c: '#ffce5a', on: d => d.getMonth() > 1 || d.getFullYear() !== 2027 && !d.getMonth(), till: 'с марта до Нового года', L: [['hat', 17], ['back', 9]], look: { color: 10, pattern: 0, neck: 3 } }
+], dropNow = (d = new Date()) => DROPS.find(x => x.on(d)) || DROPS[2], dropOf = (k, i) => DROPS.find(x => x.L.some(([a, b]) => a === k && b === i));
