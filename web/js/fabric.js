@@ -8,8 +8,10 @@ import { Btn } from './fun.js';
 import { WEAR, wearOf } from './wear.js';
 import { headB, bodyF, COLORS, COSTUMES, DYES } from './creature.js';
 import { dropNow, dropOf } from './modes.js';
+import { toyshop } from './toys.js';
 const PI = Math.PI, qy = a => new T.Quaternion().setFromAxisAngle(V(0, 1, 0), a), rx = a => new T.Quaternion().setFromAxisAngle(V(1, 0, 0), a), rz = a => new T.Quaternion().setFromAxisAngle(V(0, 0, 1), a), FONT = '"Arial Narrow","Roboto Condensed",Arial,sans-serif';
 export const FACT = 13, FAT = 'sand:#13', FX = 2350, UP = 3.2;
+export const STAND = [4.8, 17.3]; // the statue of the winner
 export const FPC = [-9.6, 15.5, PI / 2]; // the computer: x, z, which way it looks
 const WALL = '#e0a184', WALL2 = '#b79ac4', WOOD = '#b98452', DARK = '#855a3c', CREAM = '#ead9b4', RED = '#c8443a', TEAL = '#3f8f8a', GOLD = '#d9a441', YARN = ['#d8504a', '#e6c04a', '#4a9cc4', '#8a62b8', '#6fae58', '#e58a3c'];
 const NAIL = [7.6, 6.3]; // the nailed up gate
@@ -76,7 +78,8 @@ export function fabric(B, g) {
   { const l = local(B, V(FX + FPC[0], UP, FPC[1]), FPC[2]), c = l.bx; c('wood', 0, .2, 0, 2, .4, .8, WOOD, { r: .06 }); c('plain', 0, .82, -.25, 1.02, .8, .55, '#4a4a44', { r: .04 }); c('plain', 0, .43, -.15, .6, .08, .45, '#35352f', { ghost: true }); c('plain', -.82, .7, -.2, .3, .62, .5, '#45453f', { r: .03 }); c('glow', -.82, .9, .06, .16, .02, .02, '#7dff9a', { ghost: true }); for (const s of [-1, 1]) l.cap('wood', [s * 1.15, 0, -.5], [s * 1.15, 2.3, -.5], .08, DARK, { seg: 8 }); const s = new T.Mesh(new T.PlaneGeometry(2.1, .42), sign('СЕРВЕРЫ', '#0d2219', '#8dffc4', 640, 128)); s.position.copy(l.at(0, 2.1, -.4)); s.quaternion.copy(l.Q); g.add(s); keep.push(l.at(0, 0, 0), l.at(0, 0, 1.6)); }
   // the window into the round: benches to sit on in front of it
   b('wood', 11.72, UP + 2.75, 17.6, .2, 3.9, 7, DARK, { tile: 1.4 }); b('metal', 11.6, UP + 4.72, 17.6, .2, .12, 7, GOLD, { ghost: true }); b('metal', 11.6, UP + .78, 17.6, .2, .12, 7, GOLD, { ghost: true }); for (const z of [15.6, 19.2]) { b('cloth', 7.1, UP + .24, z - .2, .7, .48, 1.5, RED, { r: .08 }); }
-  L.cyl('wood', 5.4, UP + .25, 12.4, 1.5, .5, '#a8683f'); L.cyl('metal', 5.4, UP + .5, 12.4, 1.52, .06, GOLD, { ghost: true }); L.cyl('bark', 5.4, UP + 1.5, 12.4, .12, 2, DARK, { ghost: true }); L.sph('cloth', 5.4, UP + 3.35, 12.4, .72, CREAM); L.sph('cloth', 5.4, UP + 4.85, 12.4, .8, CREAM); plate(5.05, UP + .26, 13.86, -.2, 1.7, 'НЕ ДОШИТ', '#ffe08a', '#4a2f22', .2);
+  // where the winner stands, and what there is to play with
+  L.cyl('wood', STAND[0], UP + .25, STAND[1], 1.5, .5, '#a8683f'); L.cyl('metal', STAND[0], UP + .5, STAND[1], 1.52, .06, GOLD, { ghost: true }); L.cyl('metal', STAND[0], UP + .04, STAND[1], 1.62, .08, GOLD, { ghost: true }); toyshop(L, b);
   // the warm corner
   { const l = local(B, V(FX, UP, 0), 0), c = l.bx; l.cyl('cloth', -6.4, .02, 24.9, 2.6, .03, '#a83f3a', { ghost: true }); l.cyl('cloth', -6.4, .035, 24.9, 2.1, .03, CREAM, { ghost: true }); l.cyl('cloth', -6.4, .05, 24.9, 1.6, .03, TEAL, { ghost: true });
     c('cloth', -6.4, .3, 27, 3.4, .6, 1.1, '#b05a44', { r: .12 }); c('cloth', -6.4, .75, 27.5, 3.4, 1, .35, '#a04f3c', { r: .12 }); for (const s of [-1, 1]) c('cloth', -6.4 + s * 1.75, .5, 27, .36, .9, 1.15, '#a04f3c', { r: .12 }); c('cloth', -7.3, .64, 26.95, 1.3, .07, 1.25, '#e6c04a', { r: .03, ghost: true }); c('cloth', -7.3, .32, 26.36, 1.3, .6, .06, '#e6c04a', { ghost: true }); for (let i = 0; i < 4; i++) c('cloth', -7.75 + i * .3, .33, 26.32, .1, .58, .03, i % 2 ? RED : TEAL, { ghost: true }); for (const [x, q] of [[-5.3, TEAL], [-5.75, '#e58a3c']]) c('cloth', x, .8, 27.15, .5, .46, .2, q, { r: .09, rot: rx(-.3), ghost: true });
@@ -207,7 +210,6 @@ export function atelier(X) { // X: scene, A (the arena), S, H, snd, say, buzz, p
   /* ---- a dummy that turns its head when nobody looks ---- */
   { const b = new Bust(g, M, FX - 7.9, 0, -5.3, PI * .8, 1.5); b.wear({ hat: 1, neck: 2 }); solid.cyl(P(-7.9, .7, -5.3), .3, .7); let gone = 0, n = 0; W.stare = (dt, eye, q) => { const p = V(FX - 7.9, 1.4, -5.3), to = p.clone().sub(eye), d = to.length(); if (d > 14 || Math.abs(eye.y - 1) > 2) return; const seen = to.normalize().dot(V(0, 0, -1).applyQuaternion(q)) > .55; if (seen) { gone = 0; return; } gone += dt; if (gone < .5) return; const a = Math.atan2(-(eye.x - p.x), -(eye.z - p.z)) - b.g.rotation.y, t = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(t - b.head.rotation.y) > .25) { b.head.rotation.y = t; if (++n === 4 && X.scary()) snd.whisper(p); } }; W.dummy = b; }
 
-  { const b = new Bust(g, M, FX + 5.4, UP + .5, 12.4, PI * .82, 4.6); b.m.color.set('#a08a78'); W.giant = b; }
 
   /* ---- the vote on the wall: everybody sees what wins ---- */
   { const c = document.createElement('canvas'); c.width = 1280; c.height = 640; const q = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(7.2, 3.6), new T.MeshBasicMaterial({ map: t, toneMapped: false, userData: { px: 0 } })); m.position.copy(P(-7.5, UP + 3.5, 6.32)); g.add(m); g.add(new T.Mesh(merge([[BX, '#2a1612', FX - 7.5, UP + 3.5, 6.24, 7.6, 4, .12], [BX, '#3a241c', FX - 7.5, UP + .5, 6.55, .5, 1, .4]]), M.small)); let was = '';
@@ -235,8 +237,7 @@ export function atelier(X) { // X: scene, A (the arena), S, H, snd, say, buzz, p
     const SPOT = [[-9.7, UP, 12.2], [11, UP, 26.9], [-8.4, UP, 21.6], [11.2, UP, 8.2], [4.2, UP, 7.1], [-2.4, .02, -14.6], [2.6, .02, -6.6], [-8.2, .02, -25.4], [-25.8, .02, -4], [25.6, .02, -17.4]]; let next = 14, seen = 0, out = 26, dark = 0, fl = 0, bl = 0, shy = 0, near = 0; const glow = X.mats.glow, G0 = glow.color.clone(), view = V();
     W.wake = () => { glow.color.copy(G0); A.flash = 0; dark = fl = 0; }; W.out = () => { dark = 3.2; }; W.shadow = sh;
     W.dread = (dt, eye, q) => { const on = X.scary(); for (const d of dolls) { d.q.rotation.z = Math.sin(W.t * d.k + d.r) * .05; d.q.rotation.y = Math.sin(W.t * d.k * .5 + d.r) * .7; }
-      // the big one which is not finished turns its head after you
-      const H = W.giant, a = Math.atan2(-(eye.x - FX - 5.4), -(eye.z - 12.4)) - H.g.rotation.y; H.head.rotation.y += (Math.max(-1.25, Math.min(1.25, Math.atan2(Math.sin(a), Math.cos(a)))) - H.head.rotation.y) * Math.min(1, dt * .9);
+      
       const d = eye.distanceTo(peep.position); if (d < 4.2) shy = 5; else shy = Math.max(0, shy - dt); if ((bl -= dt) < 0) bl = 2 + rnd() * 5; peep.visible = on && !shy && bl > .16; peep.position.x = FX + NAIL[0] + Math.max(-.55, Math.min(.55, (eye.x - peep.position.x) * .08));
       view.set(0, 0, -1).applyQuaternion(q); if (sh.visible) { const to = sh.position.clone().setY(sh.position.y + 2).sub(eye), l = to.length(); sh.rotation.y = Math.atan2(eye.x - sh.position.x, eye.z - sh.position.z); if (to.normalize().dot(view) > .86) seen += dt; if (seen > 1.3 || l < 5 || !on) { sh.visible = false; next = 18 + rnd() * 22; fl = .5; if (on) snd.whisper(sh.position); } } else if (on && (next -= dt) < 0) { const L = SPOT.map(s => P(...s)).filter(p => { const u = p.clone().setY(p.y + 2).sub(eye), l = u.length(); return l > 8 && l < 26 && Math.abs(p.y - eye.y) < 7 && (p.y > 2) === (eye.y > UP) && u.normalize().dot(view) < .45; }); if (L.length) { sh.position.copy(L[Math.floor(rnd() * L.length)]); sh.visible = true; seen = 0; } else next = 1.5; }
       // lamps blink, and once in a while they all go out
