@@ -1,7 +1,7 @@
 // Packs web/ twice: site/ (menu, headset + phone + PC, for a web link) and quest/ (headset only, no menu, for the Meta store).
 import {build} from 'esbuild';import {readFileSync as R,writeFileSync as W,mkdirSync} from 'fs';
 for(const d of ['quest','site'])mkdirSync(d,{recursive:true});
-const r=await build({entryPoints:['web/js/game.js'],bundle:true,minify:true,format:'esm',write:false,charset:'utf8',alias:{three:'./web/js/three.module.js'},legalComments:'none'});
+const r=await build({entryPoints:['web/js/game.js'],bundle:true,minify:true,format:'esm',write:false,charset:'utf8',alias:{three:'./web/js/three.module.js'},legalComments:'none',loader:{'.mp3':'binary'}});
 const js=r.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 let h=R('web/index.html','utf8');
 h=h.replace(/<script type="importmap">[\s\S]*?<\/script><script type="module"[^>]*><\/script>/,()=>`<script type="module">${js}</script><script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>`);

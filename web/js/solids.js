@@ -24,10 +24,12 @@ export function dist(s, p, n) {
 let stamp = 0; const list = [];
 export function near(p, r) { list.length = 0; stamp++; for (let i = Math.floor((p.x - r) / CS); i <= Math.floor((p.x + r) / CS); i++) for (let j = Math.floor((p.z - r) / CS); j <= Math.floor((p.z + r) / CS); j++) { const c = cells.get(i * 1000 + j); if (c) for (const s of c) if (s.k !== stamp && !s.off) { s.k = stamp; list.push(s); } } return list; }
 const nn = V();
-// closest surface within r of p: {d, n}; the ground is y=0
-export function closest(p, r, out, noFloor) { out.d = noFloor ? 9 : p.y; out.n.set(0, 1, 0); out.s = null; for (const s of near(p, r)) { const d = dist(s, p, nn); if (d < out.d) { out.d = d; out.n.copy(nn); out.s = s; } } return out.d < r; }
+// the ground is y=0, and deeper where a cellar is dug: [x0, x1, z0, z1, y, ceiling]
+export const PITS = [], ground = p => { if (p.y < 2) for (const r of PITS) if (p.y < r[5] && p.x > r[0] && p.x < r[1] && p.z > r[2] && p.z < r[3]) return r[4]; return 0; };
+// closest surface within r of p: {d, n}
+export function closest(p, r, out, noFloor) { out.d = noFloor ? 9 : p.y - ground(p); out.n.set(0, 1, 0); out.s = null; for (const s of near(p, r)) { const d = dist(s, p, nn); if (d < out.d) { out.d = d; out.n.copy(nn); out.s = s; } } return out.d < r; }
 // keep a sphere out of everything; returns true and the last contact normal
-export function push(p, r, n) { let hit = false; for (let k = 0; k < 4; k++) { let any = false; if (p.y < r) { p.y = r; n.set(0, 1, 0); hit = true; } for (const s of near(p, r)) { const d = dist(s, p, nn); if (d < r - 1e-4) { p.addScaledVector(nn, r - d); if (!hit || nn.y > n.y) n.copy(nn); hit = any = true; } } if (!any) break; } return hit; }
+export function push(p, r, n) { let hit = false; for (let k = 0; k < 4; k++) { let any = false; { const g = ground(p) + r; if (p.y < g) { p.y = g; n.set(0, 1, 0); hit = true; } } for (const s of near(p, r)) { const d = dist(s, p, nn); if (d < r - 1e-4) { p.addScaledVector(nn, r - d); if (!hit || nn.y > n.y) n.copy(nn); hit = any = true; } } if (!any) break; } return hit; }
 
 /* ---------- mesh builder: everything of one material ends up in one draw call ---------- */
 export function builder() {
