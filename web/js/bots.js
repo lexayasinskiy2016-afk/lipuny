@@ -191,6 +191,7 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   const down = (b, t, by) => { b.hp = 100; b.ko = t; b.safe = W.now + t + 4; b.v.set(0, 0, 0); emit(b, { e: 'ko', t, by }); };
   function struck(b, from, o) {
     const f = from === X.me() ? { role: X.role(), h: S.h } : pals.get(from); if (b.role || b.dead || b.imm > 0 || !f?.role) return; const away = b.h.clone().sub(f.h).setY(0).normalize();
+    if (o.k === 'grip') { if (b.hold?.by === from) b.hold.s = 0; return; }
     if (o.k === 'hold') { if (b.prop >= 0) { b.prop = -1; hi(b); } const same = b.hold?.by === from; b.hold = { at: o.at, by: from, part: o.part, side: o.side, pull: o.pull ?? -1, t: same ? b.hold.t : 0, need: same ? b.hold.need : D().slip * (.7 + rnd() * .7) }; b.talk = 1; return; }
     if (o.k === 'stab') { b.talk = 1; return; }
     if (o.k === 'drop') { if (b.hold) { b.hold = null; b.v.set(...(o.v || [0, 2, 0])); b.imm = .8; } return; } if (o.k === 'nick') { b.v.copy(away).multiplyScalar(6); b.v.y = 3; return; }
@@ -198,7 +199,7 @@ export function crowd(X) { // X: S, H, pals, wire(), arena(), arenas, round, rol
   }
   // held: the body hangs from the monster's hand until it slips out
   function held(b, dt) {
-    const h = b.hold, f = h.by === X.me() ? { h: S.h, H, role: X.role() } : pals.get(h.by); if (!f?.role || h.t > 12) { b.hold = null; return; } h.t += dt; b.talk = .5 + .5 * Math.abs(Math.sin(h.t * 9)); const g = f.H[h.side]; if (h.t > h.need + (h.part === 'belly' ? 4 : 0) && h.t > 1.2) { b.hold = null; tell(b, h.by, { e: 'free' }); b.v.copy(b.h).sub(f.h).setY(0).normalize().multiplyScalar(6); b.v.y = 3; b.imm = .8; return; }
+    const h = b.hold, f = h.by === X.me() ? { h: S.h, H, role: X.role() } : pals.get(h.by); if (!f?.role || h.s > 12) { b.hold = null; return; } h.t += dt; h.s = (h.s || 0) + dt; b.talk = .5 + .5 * Math.abs(Math.sin(h.t * 9)); const g = f.H[h.side]; if (h.t > h.need + (h.part === 'belly' ? 4 : 0) && h.t > 1.2) { b.hold = null; tell(b, h.by, { e: 'free' }); b.v.copy(b.h).sub(f.h).setY(0).normalize().multiplyScalar(6); b.v.y = 3; b.imm = .8; return; }
     if (h.part === 'tongue') { const p = X.lips(f), d = p.clone().sub(b.h), l = d.length(); if (l > .3) b.h.addScaledVector(d, Math.min(1, dt * 11 / l)); } else if (h.part === 'belly') b.h.copy(f.h).add(V(0, -.5, 0)); else
     if (typeof h.part === 'number') { const d = g.p.clone().sub(b.h), l = d.length(); if (l > .5) b.h.addScaledVector(d, Math.min(1, dt * 6) * (l - .5) / l); } else if (h.part === 'pin' && h.at) { b.h.copy(V(0, -.03, -h.at[3]).applyQuaternion(g.q)).add(g.p).sub(V(h.at[0], h.at[1], h.at[2])); } else if (h.part === 'pin') { b.h.copy(V(0, .27, -NEEDLE + .14).applyQuaternion(g.q)).add(g.p); } else b.h.copy(g.p).add(Array.isArray(h.at) ? V(-h.at[0], -h.at[1], -h.at[2]) : V(0, h.part === 'head' ? 0 : .2, 0)); b.h.y = Math.max(.3, b.h.y); b.v.set(0, 0, 0); b.ground = false; turnTo(b, Math.atan2(b.h.x - f.h.x, b.h.z - f.h.z), dt);
   }
